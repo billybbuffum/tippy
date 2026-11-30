@@ -64,6 +64,8 @@ struct PetsView: View {
                     Text("IN THE CAMP")
                         .pixelFont(.labelBold, 8)
                         .foregroundStyle(PixelPalette.leafDark)
+                        .lineLimit(1)
+                        .fixedSize()
                         .accessibilityLabel("In the camp")
                         .accessibilityIdentifier("active-pet-label")
                 } else {

@@ -58,6 +58,13 @@ final class WanderModel {
         return pet
     }
 
+    /// The second pet out beside the lead (spec 08), unless its hatch moment
+    /// hasn't played yet.
+    var shownCompanion: Pet? {
+        guard let pet = state.companion, pet.id != state.pendingHatch else { return nil }
+        return pet
+    }
+
     var nextLandmark: Landmark? { state.nextLandmark }
     var stepsToNext: Int? { state.stepsToNextLandmark }
     var currentArea: Area? { state.currentArea }
@@ -130,6 +137,12 @@ final class WanderModel {
         mutate { try $0.setActive(petID: petID) } != nil
     }
 
+    /// Brings a pet along beside the lead, or (nil) sends the companion home.
+    @discardableResult
+    func setCompanion(_ petID: String?) -> Bool {
+        mutate { try $0.setCompanion(petID: petID) } != nil
+    }
+
     func markVisitorSeen(_ id: String) {
         mutate { $0.markVisitorSeen(id) }
     }
@@ -195,6 +208,7 @@ extension WanderState.Problem {
         case .notWaitingAtFork: return "That fork isn't where your pet is waiting."
         case .pathNotOpen: return "That path isn't open to explore."
         case .onExcursion: return "Your pet is already exploring a side path."
+        case .alreadyLead: return "That pet is already leading in the camp."
         }
     }
 }

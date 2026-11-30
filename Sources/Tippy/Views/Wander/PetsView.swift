@@ -47,25 +47,49 @@ struct PetsView: View {
             VStack(alignment: .leading, spacing: u) {
                 Text(pet.name)
                     .pixelFont(.body, 13)
+                if pet.id == wander.state.companionPetID {
+                    Text("OUT TOO")
+                        .pixelFont(.labelBold, 7)
+                        .foregroundStyle(PixelPalette.leafDark)
+                        .accessibilityIdentifier("companion-pet-label")
+                }
                 Text("\(pet.species.name) · hatched \(journal.date(of: pet.hatchedOn).formatted(date: .abbreviated, time: .omitted))")
                     .pixelFont(.body, 9)
                     .foregroundStyle(PixelPalette.plum.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            if pet.id == wander.state.activePetID {
-                Text("IN THE CAMP")
-                    .pixelFont(.labelBold, 8)
-                    .foregroundStyle(PixelPalette.leafDark)
-                    .accessibilityLabel("In the camp")
-                    .accessibilityIdentifier("active-pet-label")
-            } else {
-                Button("Choose") {
-                    withAnimation { _ = wander.setActive(pet.id) }
+            VStack(alignment: .trailing, spacing: 2 * u) {
+                if pet.id == wander.state.activePetID {
+                    Text("IN THE CAMP")
+                        .pixelFont(.labelBold, 8)
+                        .foregroundStyle(PixelPalette.leafDark)
+                        .accessibilityLabel("In the camp")
+                        .accessibilityIdentifier("active-pet-label")
+                } else {
+                    Button("Choose") {
+                        withAnimation { _ = wander.setActive(pet.id) }
+                    }
+                    .buttonStyle(.pixel(.teal, size: 10, fill: false))
+                    .accessibilityLabel("Send \(pet.name) out into the camp")
+                    .accessibilityIdentifier("choose-pet-\(pet.id)-button")
+                    // A second pet can come out beside the lead (spec 08).
+                    if pet.id == wander.state.companionPetID {
+                        Button("Send home") {
+                            withAnimation { _ = wander.setCompanion(nil) }
+                        }
+                        .buttonStyle(.pixel(.paper, size: 9, fill: false))
+                        .accessibilityLabel("Send \(pet.name) home from the camp")
+                        .accessibilityIdentifier("send-home-pet-\(pet.id)-button")
+                    } else {
+                        Button("Bring along") {
+                            withAnimation { _ = wander.setCompanion(pet.id) }
+                        }
+                        .buttonStyle(.pixel(.leaf, size: 9, fill: false))
+                        .accessibilityLabel("Bring \(pet.name) out too")
+                        .accessibilityIdentifier("bring-pet-\(pet.id)-button")
+                    }
                 }
-                .buttonStyle(.pixel(.teal, size: 10, fill: false))
-                .accessibilityLabel("Send \(pet.name) out into the camp")
-                .accessibilityIdentifier("choose-pet-\(pet.id)-button")
             }
         }
         .accessibilityElement(children: .contain)

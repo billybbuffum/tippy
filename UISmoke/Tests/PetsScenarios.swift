@@ -37,6 +37,30 @@ final class PetsScenarios: SmokeScenario {
         XCTAssertEqual(element("pet-name-label").label, "Dot")
     }
 
+    /// Bring Dot along: both pets out in the camp, Sprout still leading, and
+    /// Dot sent home again (spec 08).
+    func testBringAlong() {
+        launch(seed: .twoPets)
+        screen("home-one-pet", element("camp-scene"))
+        XCTAssertFalse(element("companion-view").exists)
+        element("pets-button").tap()
+        screen("pets", element("pets-screen"))
+        element("bring-pet-reeds-egg-moth-button").tap()
+        pause()
+        screen("dot-comes-too", element("companion-pet-label"))
+        goBack(from: "Pets")
+        screen("home-two-pets", element("companion-view"))
+        XCTAssertTrue(element("pet-view").exists, "the lead is still out")
+        XCTAssertEqual(element("pet-name-label").label, "Sprout")
+        element("pets-button").tap()
+        screen("pets-again", element("send-home-pet-reeds-egg-moth-button"))
+        element("send-home-pet-reeds-egg-moth-button").tap()
+        pause()
+        goBack(from: "Pets")
+        screen("home-one-again", element("pet-view"))
+        XCTAssertFalse(element("companion-view").exists)
+    }
+
     /// The fox at dusk visits once, then is gone for good.
     func testFoxVisitor() {
         launch(seed: .foxVisit)

@@ -6,14 +6,17 @@ import TippyRewards
 /// spot shows a tappable outline (only spots that fit `placingKind` while an
 /// item waits for a spot). The pet and the nest come from the caller, so the
 /// Wander decides what they are.
-struct CampSceneView<Pet: View, Nest: View>: View {
+struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
     let isDusk: Bool
     let decorating: Bool
     let placingKind: SlotKind?
     let onTapSlot: (CampSlot) -> Void
     var scale: CampLayout.Scale = .framed
+    /// Whether a second pet is out (spec 08): the lead steps aside for it.
+    var hasCompanion = false
     @ViewBuilder let pet: () -> Pet
     @ViewBuilder let nest: () -> Nest
+    @ViewBuilder let companion: () -> Companion
 
     @Environment(RewardsModel.self) private var rewards
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -27,9 +30,15 @@ struct CampSceneView<Pet: View, Nest: View>: View {
                 nest()
                     .frame(width: scale.nest * width, height: scale.nest * width)
                     .position(x: CampLayout.nest.x * width, y: CampLayout.nest.y * width)
+                let lead = hasCompanion ? CampLayout.petWithCompanion : CampLayout.pet
                 pet()
                     .frame(width: scale.pet * width, height: scale.pet * width)
-                    .position(x: CampLayout.pet.x * width, y: CampLayout.pet.y * width)
+                    .position(x: lead.x * width, y: lead.y * width)
+                if hasCompanion {
+                    companion()
+                        .frame(width: scale.companion * width, height: scale.companion * width)
+                        .position(x: CampLayout.companion.x * width, y: CampLayout.companion.y * width)
+                }
                 ForEach(CampLayout.slotsInFrontOfPet) { slot in decoration(in: slot, width) }
                 if decorating {
                     ForEach(CampCatalog.slots) { slot in target(for: slot, width) }

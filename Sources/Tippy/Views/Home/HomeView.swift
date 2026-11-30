@@ -103,7 +103,8 @@ struct HomeView: View {
                 decorating: decorating,
                 placingKind: placingItem.flatMap(CampCatalog.item)?.kind,
                 onTapSlot: tapped,
-                scale: .immersive
+                scale: .immersive,
+                hasCompanion: wander.shownCompanion != nil
             ) {
                 if let pet = wander.shownPet {
                     PetView(mood: model.mood, species: pet.species)
@@ -122,6 +123,13 @@ struct HomeView: View {
                     NestView(species: nest.species, wiggles: nest.checkInsLeft == 1)
                         .accessibilityIdentifier("nest-view")
                 }
+            } companion: {
+                if let friend = wander.shownCompanion {
+                    PetView(mood: model.mood, species: friend.species)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(friend.name), out with \(wander.shownPet?.name ?? model.settings.petName)")
+                        .accessibilityIdentifier("companion-view")
+                }
             }
             .frame(width: side, height: side)
             .accessibilityElement(children: .contain)
@@ -133,7 +141,7 @@ struct HomeView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(todayLine)
                     .accessibilityIdentifier("today-status-label")
-                    .position(layout.point(CGPoint(x: 0.5, y: 0.40)))
+                    .position(layout.point(CGPoint(x: wander.shownCompanion == nil ? 0.5 : 0.46, y: 0.40)))
                 if let countdown {
                     // The identifier goes on the text itself: on the panel it
                     // would name a container with an empty label.

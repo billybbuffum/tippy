@@ -8,6 +8,11 @@ enum CampLayout {
     static let pondCenter = CGPoint(x: 0.50, y: 0.42)
     static let pondSize = CGSize(width: 0.62, height: 0.26)
     static let pet = CGPoint(x: 0.50, y: 0.70)
+    /// With a companion out (spec 08), the lead steps a little left and the
+    /// companion stands in front of it to the right, smaller, so the pair
+    /// reads as two friends together rather than two pets side by side.
+    static let petWithCompanion = CGPoint(x: 0.44, y: 0.68)
+    static let companion = CGPoint(x: 0.70, y: 0.76)
     static let petSize: CGFloat = 0.34
     static let nest = CGPoint(x: 0.26, y: 0.74)
     static let nestSize: CGFloat = 0.20
@@ -39,14 +44,16 @@ enum CampLayout {
         var pet: CGFloat
         var nest: CGFloat
         var slotTarget: CGFloat
+        var companion: CGFloat
 
         func size(for itemID: String) -> CGFloat { itemID == "willow-arch" ? showpiece : item }
 
         /// The camp as a framed window (before spec 06).
-        static let framed = Scale(item: 0.16, showpiece: 0.26, pet: CampLayout.petSize, nest: CampLayout.nestSize, slotTarget: CampLayout.slotTargetSize)
+        static let framed = Scale(item: 0.16, showpiece: 0.26, pet: CampLayout.petSize, nest: CampLayout.nestSize, slotTarget: CampLayout.slotTargetSize, companion: 0.26)
         /// The camp as the full-screen world (spec 06): sprites on the world grid,
-        /// decorations at 40 of the pond's 128 art pixels, the pet at 64.
-        static let immersive = Scale(item: 40 / 128, showpiece: 56 / 128, pet: 64 / 128, nest: 40 / 128, slotTarget: 0.22)
+        /// decorations at 40 of the pond's 128 art pixels, the pet at 64 and a
+        /// companion at 48.
+        static let immersive = Scale(item: 40 / 128, showpiece: 56 / 128, pet: 64 / 128, nest: 40 / 128, slotTarget: 0.22, companion: 48 / 128)
     }
 
     /// The quiet loop a decoration plays when motion is allowed (Assets/Sprites/README.md).

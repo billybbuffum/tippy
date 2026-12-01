@@ -30,6 +30,10 @@ enum CampLayout {
         case "ground-3": return CGPoint(x: 0.50, y: 0.92)
         case "ground-4": return CGPoint(x: 0.80, y: 0.88)
         case "ground-5": return CGPoint(x: 0.90, y: 0.62)
+        // A strand route's target sits clear of the other spots: above the
+        // pond for the pond route, at the top edge for the back one.
+        case "strand-pond": return CGPoint(x: 0.50, y: 0.27)
+        case "strand-back": return CGPoint(x: 0.50, y: 0.05)
         default: return CGPoint(x: 0.50, y: 0.50)
         }
     }
@@ -74,12 +78,20 @@ enum CampLayout {
         case .ground: return "Ground spot \(number)"
         case .water: return "Pond spot \(number)"
         case .light: return "Light spot \(number)"
+        case .strand: return slot.id == "strand-back" ? "Along the back" : "Across the pond"
         }
     }
 
+    /// How far forward a spot's decoration is drawn: its spot's height, except
+    /// the strand across the pond, which hangs above the water and its
+    /// decorations, but behind the pet.
+    static func depth(for slotID: String) -> CGFloat {
+        slotID == "strand-pond" ? 0.6 : point(for: slotID).y
+    }
+
     /// Spots behind the pet (drawn first) and in front of it, each back to front.
-    static var slotsBehindPet: [CampSlot] { CampCatalog.slots.filter { point(for: $0.id).y < pet.y }.sorted { point(for: $0.id).y < point(for: $1.id).y } }
-    static var slotsInFrontOfPet: [CampSlot] { CampCatalog.slots.filter { point(for: $0.id).y >= pet.y }.sorted { point(for: $0.id).y < point(for: $1.id).y } }
+    static var slotsBehindPet: [CampSlot] { CampCatalog.slots.filter { depth(for: $0.id) < pet.y }.sorted { depth(for: $0.id) < depth(for: $1.id) } }
+    static var slotsInFrontOfPet: [CampSlot] { CampCatalog.slots.filter { depth(for: $0.id) >= pet.y }.sorted { depth(for: $0.id) < depth(for: $1.id) } }
 }
 
 /// A decoration's sprite, looping when allowed, or a simple placeholder when
@@ -109,6 +121,7 @@ extension SlotKind {
         case .ground: return "leaf.fill"
         case .water: return "drop.fill"
         case .light: return "lightbulb.fill"
+        case .strand: return "sparkles"
         }
     }
 }

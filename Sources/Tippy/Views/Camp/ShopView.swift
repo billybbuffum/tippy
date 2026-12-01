@@ -97,7 +97,8 @@ struct ShopView: View {
             DecorationSprite(item: item)
                 .frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 3 * u) {
-                Text("The \(item.name.lowercased()) is yours!")
+                // "The string lights are yours!", "The lantern is yours!"
+                Text("The \(item.name.lowercased()) \(item.name.hasSuffix("s") ? "are" : "is") yours!")
                     .pixelFont(.body, 12)
                     .accessibilityIdentifier("bought-label")
                 Button("Place it now") {

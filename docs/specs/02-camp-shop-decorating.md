@@ -195,3 +195,21 @@ nearest-neighbour scaling. Decorations with loop strips in spec 05 (lantern glow
 - Everything placed is still there after relaunch. Moving and storing never change the balance.
 - If decoration art is missing, the scene still works with placeholders.
 - Glossary: camp, catalog item, slot, purchase, owned, placement, stored, grant.
+
+## Addendum: string lights hang on a route (1 December 2026)
+
+String lights looked wrong as a small sprite in a corner light spot, and they're the showpiece she saves up for. They
+now **hang between two posts along a route**, drawn in code on the scene's art-pixel grid (`StringLightsStrand`): a
+sagging wire, warm bulbs in five colours with a soft glow (stronger at dusk and night), coming on one by one as the
+scene appears and then twinkling in a slow wave when motion is allowed (still and fully lit under Reduce Motion and
+in demo mode).
+
+- **Rewards:** a new spot kind, `SlotKind.strand`, with two routes: `strand-pond` (across the pond, posts on either
+  shore, sagging low over the water) and `strand-back` (along the back of the camp). `string-lights` is a `.strand`
+  item, so it fits only a route. Moving it between routes or putting it away works like any decoration. String
+  lights saved in a light spot before this change go back to storage on load, still owned.
+- **The camp:** a route's decorate-mode target shows the route as a dashed line, its button clear of the other spots
+  (above the pond; at the top edge). The pond strand is drawn in front of the water decorations and behind the pet.
+- **Words:** the shop says "The string lights are yours!", and while placing them the dock says "Pick where to hang
+  the string lights".
+- **Scenario:** `string-lights` buys them, strings them across the pond, then moves them along the back.

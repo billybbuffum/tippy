@@ -128,6 +128,15 @@ final class RewardsModel {
         mutate { _ = try $0.placeSuggested(itemID) }
     }
 
+    /// How a strand of lights shines.
+    func lights(for itemID: String) -> LightSettings { ledger.lights(for: itemID) }
+
+    /// Changes how a strand of lights shines (saved straight away).
+    @discardableResult
+    func setLights(_ settings: LightSettings, for itemID: String) -> Bool {
+        mutate { try $0.setLights(settings, for: itemID) }
+    }
+
     /// Puts a placed item away, into storage.
     func store(_ itemID: String) {
         mutate { $0.store(itemID) }
@@ -199,6 +208,7 @@ extension RewardsLedger.Problem {
         case .unknownSlot: return "That spot isn't in the camp."
         case .wrongSlotKind: return "That decoration doesn't fit there."
         case .campFull: return "Twelve decorations are out already. Put one away to make room."
+        case .notLights: return "Only string lights have light settings."
         }
     }
 }

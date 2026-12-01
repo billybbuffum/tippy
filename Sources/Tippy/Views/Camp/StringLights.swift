@@ -1,4 +1,5 @@
 import SwiftUI
+import TippyRewards
 
 /// A route a strand of lights hangs along: between two posts, sagging in the
 /// middle. Coordinates are fractions of the camp square, like `CampLayout`.
@@ -39,26 +40,21 @@ extension CampLayout {
 }
 
 /// String lights strung along a route, drawn on the scene's art-pixel grid:
-/// two wooden posts, a sagging wire, a row of warm bulbs that glow brighter at
-/// dusk and night. When motion is allowed the bulbs come on one by one as the
-/// scene appears, then twinkle gently in a slow wave; under Reduce Motion and
-/// in demo mode they're simply on.
+/// two wooden posts, a sagging wire, a row of bulbs that glow brighter at dusk
+/// and night, in her chosen colours. When motion is allowed and they're on, the
+/// bulbs come on one by one as the scene appears, then play her chosen effect
+/// (steady, twinkle, flashing, chasing, glow); under Reduce Motion and in demo
+/// mode they're simply, steadily on.
 struct StringLightsStrand: View {
     let route: StrandRoute
     let isDusk: Bool
     let animates: Bool
+    /// On, off or at dusk; the colours; the effect (her choice, saved with the camp).
+    var settings: LightSettings = .standard
 
     /// When the scene appeared, on the monotonic uptime clock (only elapsed
     /// time matters here, never the time of day).
     @State private var litAt = ProcessInfo.processInfo.systemUptime
-
-    private static let bulbs: [Color] = [
-        Color(red: 1.0, green: 0.84, blue: 0.42),
-        Color(red: 1.0, green: 0.66, blue: 0.48),
-        Color(red: 0.98, green: 0.6, blue: 0.7),
-        Color(red: 0.62, green: 0.9, blue: 0.78),
-        Color(red: 0.66, green: 0.82, blue: 1.0),
-    ]
 
     var body: some View {
         Group {
@@ -107,16 +103,18 @@ struct StringLightsStrand: View {
             // The bulbs, hanging just under the wire.
             let count = max(Int((span / 10).rounded()), 5)
             let night = isDusk
+            let lit = settings.isLit(atDusk: isDusk)
+            let palette = settings.colors.bulbs
             for index in 0..<count {
                 let t = (CGFloat(index) + 0.5) / CGFloat(count)
                 let tie = at(route.point(at: t))
-                let color = Self.bulbs[index % Self.bulbs.count]
-                var brightness: Double = 1
-                if let elapsed {
-                    // On one by one, then a slow travelling twinkle.
+                let color = palette[index % palette.count]
+                var brightness: Double = lit ? 1 : 0
+                if lit, let elapsed {
+                    // On one by one, then her chosen effect.
                     let on = elapsed - 0.25 - Double(index) * 0.12
                     brightness = on < 0 ? 0.15 : min(1, 0.15 + on * 4)
-                    if on > 0.3 { brightness *= 0.78 + 0.22 * sin(elapsed * 2.1 + Double(index) * 0.9) }
+                    if on > 0.3 { brightness *= settings.effect.brightness(bulb: index, of: count, at: elapsed) }
                 }
                 if brightness > 0.2 {
                     let radius = (night ? 7.0 : 4.0) * px
@@ -129,12 +127,91 @@ struct StringLightsStrand: View {
                 }
                 // A cap, then a 3 × 3 bulb with a glint.
                 cell(CGPoint(x: tie.x - px, y: tie.y), 3, 1, PixelPalette.woodDark)
-                cell(CGPoint(x: tie.x - px, y: tie.y + px), 3, 3, color.opacity(0.35 + 0.65 * brightness))
+                cell(CGPoint(x: tie.x - px, y: tie.y + px), 3, 3, lit ? color.opacity(0.35 + 0.65 * brightness) : color.opacity(0.3))
                 cell(CGPoint(x: tie.x - px, y: tie.y + 3 * px), 3, 1, PixelPalette.plum.opacity(0.35))
                 if brightness > 0.6 {
                     cell(CGPoint(x: tie.x - px, y: tie.y + px), 1, 1, Color.white.opacity(0.85))
                 }
             }
         }
+    }
+}
+
+extension LightSettings.Colors {
+    var name: String {
+        switch self {
+        case .rainbow: return "Rainbow"
+        case .warmWhite: return "Warm white"
+        case .coolWhite: return "Cool white"
+        case .holiday: return "Holiday"
+        case .pastel: return "Pastel"
+        case .ocean: return "Ocean"
+        }
+    }
+
+    /// The bulbs' colours, repeated along the strand.
+    var bulbs: [Color] {
+        func c(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
+        switch self {
+        case .rainbow: return [c(1.0, 0.84, 0.42), c(1.0, 0.66, 0.48), c(0.98, 0.6, 0.7), c(0.62, 0.9, 0.78), c(0.66, 0.82, 1.0)]
+        case .warmWhite: return [c(1.0, 0.87, 0.62)]
+        case .coolWhite: return [c(0.9, 0.95, 1.0)]
+        case .holiday: return [c(0.95, 0.34, 0.3), c(0.42, 0.8, 0.44), c(1.0, 0.82, 0.36)]
+        case .pastel: return [c(1.0, 0.76, 0.86), c(0.82, 0.76, 1.0), c(0.72, 0.95, 0.85), c(1.0, 0.95, 0.66)]
+        case .ocean: return [c(0.45, 0.8, 0.96), c(0.42, 0.9, 0.8), c(0.6, 0.7, 1.0)]
+        }
+    }
+}
+
+extension LightSettings.Effect {
+    var name: String {
+        switch self {
+        case .steady: return "Steady"
+        case .twinkle: return "Twinkle"
+        case .flashing: return "Flashing"
+        case .chasing: return "Chasing"
+        case .glow: return "Glow"
+        }
+    }
+
+    /// How bright a bulb is at `time` seconds in, 0...1 (applied once it's on).
+    func brightness(bulb index: Int, of count: Int, at time: Double) -> Double {
+        switch self {
+        case .steady:
+            return 1
+        case .twinkle:
+            // A slow wave along the strand.
+            return 0.78 + 0.22 * sin(time * 2.1 + Double(index) * 0.9)
+        case .flashing:
+            // All together, on and off a little faster than once a second.
+            return Int(time * 1.5).isMultiple(of: 2) ? 1 : 0.12
+        case .chasing:
+            // A bright run of bulbs racing along the strand and round again.
+            let head = (time * 5).truncatingRemainder(dividingBy: Double(max(count, 1)))
+            let behind = (head - Double(index) + Double(count)).truncatingRemainder(dividingBy: Double(max(count, 1)))
+            return max(0.2, 1 - behind * 0.3)
+        case .glow:
+            // All breathing slowly together.
+            return 0.35 + 0.65 * (0.5 + 0.5 * sin(time * 1.4))
+        }
+    }
+}
+
+extension LightSettings.Power {
+    var name: String {
+        switch self {
+        case .on: return "On"
+        case .off: return "Off"
+        case .atDusk: return "At dusk"
+        }
+    }
+}
+
+extension LightSettings {
+    /// What VoiceOver hears: "Off", or "On, warm white, flashing".
+    var spoken: String {
+        guard power != .off else { return "Off" }
+        let parts = [power == .atDusk ? "On at dusk" : "On", colors.name.lowercased(), effect.name.lowercased()]
+        return parts.joined(separator: ", ")
     }
 }

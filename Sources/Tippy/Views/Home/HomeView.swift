@@ -20,6 +20,8 @@ struct HomeView: View {
     /// An item waiting for a spot ("Place it now", or "Move to another spot").
     @State private var placingItem: String?
     @State private var campTarget: CampTarget?
+    /// The string lights whose settings are open, from the switch on their post.
+    @State private var lightsFor: LightsItem?
     /// A decoration just placed for her from the shop, for the dock's hint.
     @State private var justPlaced: String?
     @State private var shopAfterSheet = false
@@ -89,6 +91,7 @@ struct HomeView: View {
             }) { target in
                 SlotSheet(target: target, move: { placingItem = $0 }, wantsShop: { shopAfterSheet = true })
             }
+            .sheet(item: $lightsFor) { item in LightsSheet(itemID: item.id, isDusk: sky != .day) }
             .sheet(item: $reflecting, onDismiss: presentHatch) { item in ReflectionSheet(day: item.day) }
             .fullScreenCover(item: $hatching, onDismiss: presentHatch) { item in HatchView(petID: item.id) }
             .sheet(item: $visiting, onDismiss: visitorDismissed) { item in
@@ -119,6 +122,7 @@ struct HomeView: View {
                     justPlaced = nil
                     rewards.place(item.id, at: .point(point))
                 },
+                onTapLights: { lightsFor = LightsItem(id: $0.id) },
                 scale: .immersive,
                 hasCompanion: wander.shownCompanion != nil
             ) {

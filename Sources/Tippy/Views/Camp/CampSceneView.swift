@@ -19,6 +19,8 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
     let onTapGround: (CampPoint) -> Void
     let onTapRoute: (String) -> Void
     let onMoveItem: (CatalogItem, CampPoint) -> Void
+    /// The switch on a strand's post was tapped: open its light settings.
+    var onTapLights: (CatalogItem) -> Void = { _ in }
     var scale: CampLayout.Scale = .framed
     /// Whether a second pet is out (spec 08): the lead steps aside for it.
     var hasCompanion = false
@@ -115,13 +117,20 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
         switch spot {
         case .route(let routeID):
             if let route = CampLayout.strand(for: routeID) {
+                let settings = rewards.lights(for: item.id)
                 // String lights hang along their whole route, across the scene.
-                StringLightsStrand(route: route, isDusk: isDusk, animates: MotionAllowed(reduceMotion: reduceMotion).value)
+                StringLightsStrand(route: route, isDusk: isDusk, animates: MotionAllowed(reduceMotion: reduceMotion).value, settings: settings)
                     .frame(width: width, height: width)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(item.name), \(CampLayout.label(forRoute: routeID).lowercased())")
+                    .accessibilityValue(settings.spoken)
                     .accessibilityIdentifier("camp-item-\(item.id)")
                     .position(x: width / 2, y: width / 2)
+                if !decorating {
+                    LightSwitch(isOn: settings.isLit(atDusk: isDusk)) { onTapLights(item) }
+                        .frame(width: 40, height: 44)
+                        .position(x: route.from.x * width, y: (route.from.y + route.postHeight * 0.45) * width)
+                }
             }
         case .point(let point):
             PlacedDecoration(
@@ -242,5 +251,35 @@ private struct PlacedDecoration: View {
 
     private func nudge(_ dx: Int, _ dy: Int) {
         onMove(CampPoint(x: point.x + dx, y: point.y + dy))
+    }
+}
+
+/// The little switch box on a strand's post: tap it for the light settings.
+private struct LightSwitch: View {
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Canvas { context, size in
+                // A box with a lever: up and gold when lit, down when not.
+                // A small box drawn in the middle of a comfortable tap target.
+                let inset = CGRect(x: (size.width - 15) / 2, y: (size.height - 19) / 2, width: 15, height: 19)
+                context.fill(Path(inset), with: .color(PixelPalette.plum))
+                context.fill(Path(inset.insetBy(dx: 1.5, dy: 1.5)), with: .color(PixelPalette.parchment))
+                let lever = CGRect(
+                    x: inset.midX - inset.width * 0.18,
+                    y: isOn ? inset.minY + inset.height * 0.18 : inset.midY,
+                    width: inset.width * 0.36,
+                    height: inset.height * 0.32
+                )
+                context.fill(Path(lever), with: .color(isOn ? PixelPalette.gold : PixelPalette.woodDark))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Light settings")
+        .accessibilityValue(isOn ? "Lit" : "Off")
+        .accessibilityIdentifier("string-lights-switch")
     }
 }

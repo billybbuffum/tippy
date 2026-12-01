@@ -116,7 +116,10 @@ struct HomeDock: View {
     }
 
     private var hint: String {
-        if let item = placingItem.flatMap(CampCatalog.item) { return "Tap a spot for the \(item.name.lowercased())" }
+        if let item = placingItem.flatMap(CampCatalog.item) {
+            if item.kind == .strand { return "Pick where to hang the \(item.name.lowercased())" }
+            return "Tap a spot for the \(item.name.lowercased())"
+        }
         return "Tap a spot to place or move things"
     }
 }

@@ -304,7 +304,8 @@ Use these terms exactly in code, tests, UI copy and docs. If one changes, update
 | **Backup** | Every context exported as one file (format `tippy-backup` v2); restoring shows a preview, then replaces everything, all or nothing | `BackupFormat`, `BackupModel`, `RestorePreview` |
 | **Onboarding** | The first-launch questions | `hasOnboarded`, `OnboardingView` |
 | **Camp** *(Rewards)* | Home: the pond scene where the active pet lives and decorations are placed | `CampSceneView`, `CampLayout` |
-| **Catalog item**, **slot** *(Rewards)* | A decoration with a stable ID, price and kind (ground, water, light); a spot in the camp of one kind | `CatalogItem`, `CampSlot`, `SlotKind`, `CampCatalog` |
+| **Catalog item**, **slot** *(Rewards)* | A decoration with a stable ID, price and kind (ground, water, light, strand); a spot in the camp of one kind | `CatalogItem`, `CampSlot`, `SlotKind`, `CampCatalog` |
+| **Strand route** *(Rewards)* | A spot that is a route between two posts (across the pond, along the back), where string lights hang | `SlotKind.strand`, `StrandRoute`, `StringLightsStrand` |
 | **Coins** *(Rewards)* | Earned per check-in (5), with bonuses for drink-free days (+3) and weeks within the goal (+15); recorded once per fact, never revoked. The balance is earned minus spent | `RewardsLedger`, `balance`, `EarningRules` |
 | **Award** *(Rewards)* | Coins recorded once for one fact (a check-in, a drink-free day, a week within its goal, a pouch); never removed | `Award`, `AwardPolicy`, `record` |
 | **Award key** *(Rewards)* | The fact an award was earned for, `"<kind>:<id>"` (`checkIn:2026-11-19`, `weekGoal:2026-11-16`); one award per key | `AwardKey` |

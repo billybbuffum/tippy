@@ -71,7 +71,15 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
 
     @ViewBuilder
     private func decoration(in slot: CampSlot, _ width: CGFloat) -> some View {
-        if let item = rewards.item(in: slot.id) {
+        if let item = rewards.item(in: slot.id), let route = CampLayout.strand(for: slot.id) {
+            // String lights hang along their whole route, across the scene.
+            StringLightsStrand(route: route, isDusk: isDusk, animates: MotionAllowed(reduceMotion: reduceMotion).value)
+                .frame(width: width, height: width)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(item.name), \(CampLayout.label(for: slot).lowercased())")
+                .accessibilityIdentifier("camp-item-\(item.id)")
+                .position(x: width / 2, y: width / 2)
+        } else if let item = rewards.item(in: slot.id) {
             let point = CampLayout.point(for: slot.id)
             let size = scale.size(for: item.id) * width
             DecorationSprite(item: item, animates: MotionAllowed(reduceMotion: reduceMotion).value)
@@ -88,7 +96,32 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
         let size = scale.slotTarget * width
         let fits = placingKind == nil || placingKind == slot.kind
         let occupant = rewards.item(in: slot.id)
-        return Button {
+        return ZStack {
+            if let route = CampLayout.strand(for: slot.id), fits {
+                // A strand route shows where the wire would hang.
+                strandPreview(route, width)
+            }
+            slotButton(slot, size: size, fits: fits, occupant: occupant)
+                .position(x: point.x * width, y: point.y * width)
+        }
+        .frame(width: width, height: width)
+    }
+
+    private func strandPreview(_ route: StrandRoute, _ width: CGFloat) -> some View {
+        Path { path in
+            path.move(to: CGPoint(x: route.from.x * width, y: route.from.y * width))
+            for index in 1...24 {
+                let p = route.point(at: CGFloat(index) / 24)
+                path.addLine(to: CGPoint(x: p.x * width, y: p.y * width))
+            }
+        }
+        .stroke(Color.white.opacity(0.8), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [4, 5]))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func slotButton(_ slot: CampSlot, size: CGFloat, fits: Bool, occupant: CatalogItem?) -> some View {
+        Button {
             onTapSlot(slot)
         } label: {
             Circle()
@@ -101,6 +134,5 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
         .disabled(!fits)
         .accessibilityLabel("\(CampLayout.label(for: slot)), \(occupant?.name ?? "empty")")
         .accessibilityIdentifier("camp-slot-\(slot.id)")
-        .position(x: point.x * width, y: point.y * width)
     }
 }

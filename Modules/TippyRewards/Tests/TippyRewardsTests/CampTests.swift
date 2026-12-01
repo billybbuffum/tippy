@@ -148,4 +148,31 @@ final class CampTests: XCTestCase {
         XCTAssertEqual(ledger.placements, ["light-1": "lantern"])
         XCTAssertEqual(ledger.balance, 28, "purchases stay as history")
     }
+
+    // MARK: String lights
+
+    func testStringLightsHangOnAStrandRoute() throws {
+        var ledger = RewardsLedger(awards: [Award(key: .pouch("demo"), coins: 200, earnedOn: LocalDate(year: 2026, month: 10, day: 1)!)!])
+        try ledger.buy("string-lights", at: Date(timeIntervalSince1970: 0))
+        XCTAssertThrowsError(try ledger.place("string-lights", in: "light-2")) {
+            XCTAssertEqual($0 as? RewardsLedger.Problem, .wrongSlotKind, "not in a corner any more")
+        }
+        try ledger.place("string-lights", in: "strand-pond")
+        XCTAssertEqual(ledger.item(in: "strand-pond"), "string-lights")
+        // Moving it to the other route frees the first.
+        try ledger.place("string-lights", in: "strand-back")
+        XCTAssertNil(ledger.item(in: "strand-pond"))
+        XCTAssertEqual(ledger.item(in: "strand-back"), "string-lights")
+        XCTAssertThrowsError(try ledger.place("lantern", in: "strand-back"), "only strands go on a route")
+        XCTAssertEqual(CampCatalog.slots.filter { $0.kind == .strand }.map(\.id), ["strand-pond", "strand-back"])
+    }
+
+    func testStringLightsSavedInACornerGoBackToStorage() throws {
+        let award = Award(key: .pouch("demo"), coins: 200, earnedOn: LocalDate(year: 2026, month: 10, day: 1)!)!
+        let bought = Purchase(itemID: "string-lights", price: 90, at: Date(timeIntervalSince1970: 0))
+        // Placed in a light spot before string lights hung on routes.
+        let ledger = RewardsLedger(awards: [award], purchases: [bought], placements: ["light-2": "string-lights"])
+        XCTAssertNil(ledger.item(in: "light-2"))
+        XCTAssertEqual(ledger.storedItems(), ["string-lights"], "kept, ready to hang")
+    }
 }

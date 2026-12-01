@@ -5,6 +5,9 @@ public enum SlotKind: String, Codable, CaseIterable, Sendable {
     case ground
     case water
     case light
+    /// A route for a strand of lights, strung between two posts (across the
+    /// pond, along the back): the string lights hang here, not in a corner.
+    case strand
 }
 
 /// A spot in the camp scene a decoration can be placed in. IDs are stable:
@@ -56,6 +59,9 @@ public enum CampCatalog {
         CampSlot(id: "ground-3", kind: .ground),
         CampSlot(id: "ground-4", kind: .ground),
         CampSlot(id: "ground-5", kind: .ground),
+        // Routes for a strand of lights: across the pond, and along the back.
+        CampSlot(id: "strand-pond", kind: .strand),
+        CampSlot(id: "strand-back", kind: .strand),
     ]
 
     public static let items: [CatalogItem] = [
@@ -69,7 +75,7 @@ public enum CampCatalog {
         item("stepping-stones", "Stepping stones", 45, .ground),
         item("reed-cluster", "Reed cluster", 50, .water),
         item("bench", "Log bench", 60, .ground),
-        item("string-lights", "String lights", 90, .light),
+        item("string-lights", "String lights", 90, .strand),
         item("willow-arch", "Willow arch", 150, .ground),
         item("firefly-jar", "Firefly jar", 0, .light, inShop: false),
         // Side-path finds on the Wander (spec 07), never sold.

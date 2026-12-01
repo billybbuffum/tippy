@@ -22,6 +22,37 @@ final class CampScenarios: SmokeScenario {
         XCTAssertEqual(element("coin-balance-label").label, "110 coins")
     }
 
+    /// String lights hang on a route, not in a corner: buy them, string them
+    /// across the pond, then move them along the back of the camp.
+    func testStringLights() {
+        launch(seed: .coins)
+        screen("home", element("camp-scene"))
+        element("coin-badge-button").tap()
+        screen("shop", element("shop-sheet"))
+        reveal(element("buy-string-lights-button"))
+        element("buy-string-lights-button").tap()
+        tapDialogButton("confirm-buy-button", title: "Buy it")
+        screen("bought", element("bought-label"))
+        XCTAssertTrue(element("bought-label").label.hasSuffix("are yours!"), element("bought-label").label)
+        element("place-now-button").tap()
+        screen("pick-a-route", element("camp-slot-strand-pond"))
+        XCTAssertFalse(element("camp-slot-light-1").isEnabled, "not in a corner")
+        element("camp-slot-strand-pond").tap()
+        pause()
+        element("decorate-done-button").tap()
+        screen("across-the-pond", element("camp-item-string-lights"))
+        element("decorate-button").tap()
+        screen("decorating", element("camp-slot-strand-pond"))
+        element("camp-slot-strand-pond").tap()
+        screen("lights-spot", element("move-item-button"))
+        element("move-item-button").tap()
+        screen("pick-again", element("camp-slot-strand-back"))
+        element("camp-slot-strand-back").tap()
+        pause()
+        element("decorate-done-button").tap()
+        screen("along-the-back", element("camp-item-string-lights"))
+    }
+
     /// The showpiece is out of reach with 120 coins; the starters aren't.
     func testShopNotEnough() {
         launch(seed: .coins)

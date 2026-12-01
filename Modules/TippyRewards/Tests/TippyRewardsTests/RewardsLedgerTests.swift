@@ -95,4 +95,20 @@ final class RewardsLedgerTests: XCTestCase {
         let bad = #"{"version":1,"awards":[{"key":"checkIn:2026-11-19","coins":0,"earnedOn":"2026-11-19"}]}"#
         XCTAssertThrowsError(try RewardsCodec.decode(Data(bad.utf8)))
     }
+
+    // MARK: Tester coins
+
+    func testTesterCoinsAreMarkedAndAddUp() throws {
+        var ledger = RewardsLedger()
+        let day = LocalDate("2026-12-01")!
+        XCTAssertEqual(ledger.addTesterCoins(100, on: day)?.key, .tester(1))
+        XCTAssertEqual(ledger.addTesterCoins(100, on: day)?.key, .tester(2))
+        XCTAssertNil(ledger.addTesterCoins(0, on: day), "nothing for nothing")
+        XCTAssertEqual(ledger.balance, 200)
+        XCTAssertEqual(ledger.testerCoins, 200)
+        XCTAssertTrue(AwardKey.tester(1).isTester)
+        XCTAssertFalse(AwardKey.checkIn(day).isTester)
+        let decoded = try RewardsCodec.decode(RewardsCodec.encode(ledger))
+        XCTAssertEqual(decoded.testerCoins, 200, "saved like any award")
+    }
 }

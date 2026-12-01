@@ -245,7 +245,13 @@ enum UISmokeMode {
             return RewardsLedger(
                 awards: awards,
                 purchases: purchases,
-                placements: ["light-1": "lantern", "ground-1": "sprout", "ground-4": "seashell", "water-1": "lily-planter"]
+                // Where the first camp's fixed spots were (spec 09 keeps them as points).
+                placements: [
+                    "lantern": CampGeometry.spot(forLegacySlot: "light-1"),
+                    "sprout": CampGeometry.spot(forLegacySlot: "ground-1"),
+                    "seashell": CampGeometry.spot(forLegacySlot: "ground-4"),
+                    "lily-planter": CampGeometry.spot(forLegacySlot: "water-1"),
+                ].compactMapValues { $0 }
             )
         case .lastWeekDone:
             // As if the app had synced on each day of last week as she logged it:

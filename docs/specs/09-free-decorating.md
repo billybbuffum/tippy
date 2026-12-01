@@ -1,0 +1,45 @@
+# Spec 09: Free decorating
+
+**Goal:** she arranges the camp however she likes, instead of choosing among eleven fixed spots, without it ever
+hiding the pet or getting cluttered. Asked for on 1 December 2026.
+
+## Rules (`Modules/TippyRewards`, `CampGeometry`)
+
+- **Positions:** a placement is now item → `CampSpot`: a point on the camp's art-pixel grid (`CampPoint`, 0–128 each
+  way) or, for string lights, a strand route (`.route("strand-pond" | "strand-back")`, spec 02 addendum).
+- **Where each kind may go:**
+  - ground and light decorations stand on the grass, not in the pond (with a little margin);
+  - water decorations float in the pond, away from its edge;
+  - strands hang on a route only.
+- **Keep-clear zones:** no decoration's centre may be over the pets (the lead at its spot, or stepped left with a
+  companion in front, spec 08), the nest, or the pet's speech bubble. Everything stays inside the camp's edges.
+- **Nudging:** a point that breaks a rule moves to the nearest one that doesn't (searched ring by ring, so it's
+  deterministic). Placing never fails just because she dropped something in the wrong place.
+- **At most 12 out at once** (`CampGeometry.maxOut`): placing a 13th is refused (`campFull`); moving one that's out is
+  always fine.
+- **"Place it now"** puts a new decoration at the first free familiar spot for its kind (where the old fixed spots
+  were), so it appears straight away for her to drag. String lights still wait for her to pick a route.
+- **Saved format version 2.** A version 1 file's fixed spots become the same points (light-1 → (18, 23) and so on),
+  nudged only if a spot now falls in a keep-clear zone. String lights saved in a light spot go back to storage.
+  Backups decode through the same codec.
+
+## Decorate mode
+
+- Every decoration shows a dashed ring. **Drag it** anywhere; it lifts slightly while dragged and lands where it's
+  dropped, nudged if needed. **Tap it** for Move it (then tap where) or Put away.
+- **Tap bare ground** (`camp-ground`) for what from storage could go there (what fits within a short nudge of the
+  tap), or the shop when nothing does.
+- String lights' routes show as dashed lines with a button each (`camp-slot-strand-*`) once she owns them.
+- **Depth:** lower in the camp is nearer, so it's drawn in front. The pond strand hangs in front of the water and
+  behind the pet.
+- **VoiceOver:** each decoration has Move up, down, left and right actions (6 art pixels) and its options on
+  activate; the ground is a button for placing.
+- Dock hints: "Drag the paper lantern wherever you like" after Place it now, "Tap where the sprout should go" while
+  moving, "Drag things to move them, or tap the ground to add one" otherwise.
+
+## Acceptance
+
+- `CampTests`: placing, moving and storing; nudging out of the pond, the pets' zone and the edges; deterministic
+  nudges; suggested spots; the limit of 12; refusals; the version 1 conversion; string lights.
+- Scenarios: `buy-and-place` (placed for her, then Done), `decorate-move-store` (drag the sprout, put the seashell
+  away, tap the ground to place the mushroom), `string-lights`.

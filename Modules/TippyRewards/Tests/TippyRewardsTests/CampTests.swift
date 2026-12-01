@@ -17,12 +17,14 @@ final class CampTests: XCTestCase {
     func testCatalogIsConsistent() {
         let ids = CampCatalog.items.map(\.id)
         XCTAssertEqual(Set(ids).count, ids.count, "item IDs are unique")
-        XCTAssertEqual(Set(CampCatalog.slots.map(\.id)).count, CampCatalog.slots.count, "slot IDs are unique")
+        XCTAssertEqual(CampCatalog.routes.map(\.id), ["strand-pond", "strand-back"])
         XCTAssertEqual(CampCatalog.items.count, 17)
         XCTAssertEqual(CampCatalog.shopItems.count, 12, "the firefly jar and the four side-path finds are find-only")
         XCTAssertEqual(CampCatalog.shopItems.filter { $0.price <= 12 }.count, 3, "three starters")
         for item in CampCatalog.items {
-            XCTAssertTrue(CampCatalog.slots.contains { $0.kind == item.kind }, "\(item.id) has somewhere to go")
+            let somewhere = item.kind == .strand ? !CampCatalog.routes.isEmpty
+                : CampGeometry.suggestedPoint(for: item.kind, avoiding: []) != nil
+            XCTAssertTrue(somewhere, "\(item.id) has somewhere to go")
             XCTAssertEqual(item.inShop, item.price > 0, "\(item.id): shop items have a price, finds don't")
         }
         XCTAssertFalse(CampCatalog.item("firefly-jar")!.inShop)
@@ -75,38 +77,92 @@ final class CampTests: XCTestCase {
         XCTAssertEqual(ledger.storedItems(), ["seashell"], "still one seashell")
     }
 
-    // MARK: Placing
+    // MARK: Placing (spec 09: free placement)
 
-    func testPlacingMovingSwappingAndStoring() throws {
+    func point(_ x: Int, _ y: Int) -> CampSpot { .point(CampPoint(x: x, y: y)) }
+
+    func testPlacingMovingAndStoring() throws {
         var ledger = ledger(coins: 60)
         try ledger.buy("sprout", at: noon)
         try ledger.buy("seashell", at: noon)
-        try ledger.place("sprout", in: "ground-1")
-        XCTAssertEqual(ledger.item(in: "ground-1"), "sprout")
+        XCTAssertEqual(try ledger.place("sprout", at: point(14, 80)), point(14, 80), "an open spot on the grass")
+        XCTAssertEqual(ledger.spot(of: "sprout"), point(14, 80))
 
-        // Moving: the sprout leaves ground-1.
-        try ledger.place("sprout", in: "ground-2")
-        XCTAssertNil(ledger.item(in: "ground-1"))
-        XCTAssertEqual(ledger.item(in: "ground-2"), "sprout")
+        // Moving: just place it again.
+        try ledger.place("sprout", at: point(110, 30))
+        XCTAssertEqual(ledger.spot(of: "sprout"), point(110, 30))
 
-        // Swapping: the seashell takes ground-2, the sprout goes back to storage.
-        try ledger.place("seashell", in: "ground-2")
-        XCTAssertEqual(ledger.item(in: "ground-2"), "seashell")
+        // Two can stand near each other; nothing is swapped out.
+        try ledger.place("seashell", at: point(104, 30))
+        XCTAssertEqual(ledger.storedItems(), [])
+
+        ledger.store("sprout")
         XCTAssertEqual(ledger.storedItems(), ["sprout"])
-
-        // Storing.
-        ledger.store(slotID: "ground-2")
-        XCTAssertEqual(Set(ledger.storedItems()), ["sprout", "seashell"])
+        XCTAssertNil(ledger.spot(of: "sprout"))
         XCTAssertEqual(ledger.balance, 60 - 24, "moving and storing are free")
+    }
+
+    func testPointsAreNudgedToWhereTheirKindMayGo() throws {
+        var ledger = ledger(coins: 60)
+        try ledger.buy("sprout", at: noon)
+        try ledger.buy("lily-planter", at: noon)
+        // A ground item dropped in the pond lands on its shore.
+        guard case .point(let shore) = try ledger.place("sprout", at: point(64, 54)) else { return XCTFail("not a point") }
+        XCTAssertTrue(CampGeometry.allows(.ground, at: shore))
+        XCTAssertFalse(CampGeometry.inPond(shore, margin: 1.15))
+        // Dropped on the pet, it moves out of the pet's way.
+        guard case .point(let clear) = try ledger.place("sprout", at: point(64, 90)) else { return XCTFail("not a point") }
+        XCTAssertFalse(CampGeometry.inKeepClear(clear))
+        // A water item dropped on the grass floats on the pond.
+        guard case .point(let afloat) = try ledger.place("lily-planter", at: point(10, 40)) else { return XCTFail("not a point") }
+        XCTAssertTrue(CampGeometry.inPond(afloat, margin: 0.8))
+        // Outside the camp's edges it comes back in.
+        guard case .point(let inside) = try ledger.place("sprout", at: point(0, 128)) else { return XCTFail("not a point") }
+        XCTAssertTrue(CampGeometry.allows(.ground, at: inside))
+    }
+
+    func testNudgingIsDeterministic() {
+        let a = CampGeometry.nearestAllowed(.ground, to: CampPoint(x: 64, y: 90))
+        let b = CampGeometry.nearestAllowed(.ground, to: CampPoint(x: 64, y: 90))
+        XCTAssertEqual(a, b)
+        XCTAssertNotNil(a)
+        XCTAssertNil(CampGeometry.nearestAllowed(.strand, to: CampPoint(x: 10, y: 10)), "strands hang on routes")
+    }
+
+    func testASuggestedSpotIsOpenAndAllowed() throws {
+        var ledger = ledger(coins: 100)
+        try ledger.buy("sprout", at: noon)
+        try ledger.buy("seashell", at: noon)
+        guard case .point(let first) = try ledger.placeSuggested("sprout"),
+              case .point(let second) = try ledger.placeSuggested("seashell") else { return XCTFail("not points") }
+        XCTAssertTrue(CampGeometry.allows(.ground, at: first))
+        XCTAssertTrue(CampGeometry.allows(.ground, at: second))
+        XCTAssertNotEqual(first, second, "the second goes somewhere free")
+    }
+
+    func testAtMostTwelveAreOut() throws {
+        var ledger = ledger(coins: 0)
+        let items = CampCatalog.items.filter { $0.kind != .strand }.map(\.id)
+        for (index, id) in items.enumerated() { ledger.grant(id, key: .find("test-\(index)")) }
+        XCTAssertGreaterThan(items.count, CampGeometry.maxOut)
+        for id in items.prefix(CampGeometry.maxOut) { try ledger.placeSuggested(id) }
+        XCTAssertEqual(ledger.placements.count, 12)
+        XCTAssertThrowsError(try ledger.placeSuggested(items[CampGeometry.maxOut])) {
+            XCTAssertEqual($0 as? RewardsLedger.Problem, .campFull)
+        }
+        // One that's out can still move.
+        XCTAssertNoThrow(try ledger.place(items[0], at: point(20, 30)))
+        ledger.store(items[0])
+        XCTAssertNoThrow(try ledger.placeSuggested(items[CampGeometry.maxOut]), "room again")
     }
 
     func testPlacingIsRefusedForEveryReason() throws {
         var ledger = ledger(coins: 20)
         try ledger.buy("lantern", at: noon)
-        XCTAssertThrowsError(try ledger.place("lantern", in: "roof")) { XCTAssertEqual($0 as? RewardsLedger.Problem, .unknownSlot) }
-        XCTAssertThrowsError(try ledger.place("nope", in: "light-1")) { XCTAssertEqual($0 as? RewardsLedger.Problem, .unknownItem) }
-        XCTAssertThrowsError(try ledger.place("sprout", in: "ground-1")) { XCTAssertEqual($0 as? RewardsLedger.Problem, .notOwned) }
-        XCTAssertThrowsError(try ledger.place("lantern", in: "ground-1")) { XCTAssertEqual($0 as? RewardsLedger.Problem, .wrongSlotKind) }
+        XCTAssertThrowsError(try ledger.place("lantern", at: .route("roof"))) { XCTAssertEqual($0 as? RewardsLedger.Problem, .unknownSlot) }
+        XCTAssertThrowsError(try ledger.place("nope", at: point(10, 10))) { XCTAssertEqual($0 as? RewardsLedger.Problem, .unknownItem) }
+        XCTAssertThrowsError(try ledger.place("sprout", at: point(10, 30))) { XCTAssertEqual($0 as? RewardsLedger.Problem, .notOwned) }
+        XCTAssertThrowsError(try ledger.place("lantern", at: .route("strand-pond"))) { XCTAssertEqual($0 as? RewardsLedger.Problem, .wrongSlotKind) }
         XCTAssertTrue(ledger.placements.isEmpty)
     }
 
@@ -116,11 +172,11 @@ final class CampTests: XCTestCase {
         var ledger = ledger(coins: 60)
         try ledger.buy("lantern", at: noon)
         ledger.grant("firefly-jar", key: .find("willow-lantern"))
-        try ledger.place("lantern", in: "light-1")
-        try ledger.place("firefly-jar", in: "light-2")
+        try ledger.place("lantern", at: point(18, 23))
+        try ledger.place("firefly-jar", at: point(110, 23))
         let decoded = try RewardsCodec.decode(RewardsCodec.encode(ledger))
         XCTAssertEqual(decoded, ledger)
-        XCTAssertEqual(decoded.item(in: "light-2"), "firefly-jar")
+        XCTAssertEqual(decoded.spot(of: "firefly-jar"), point(110, 23))
     }
 
     func testDecodesAFileFromBeforeTheCamp() throws {
@@ -132,47 +188,68 @@ final class CampTests: XCTestCase {
         XCTAssertTrue(ledger.owned.isEmpty)
     }
 
+    func testFixedSpotsFromVersionOneKeepTheirPlace() throws {
+        let json = #"""
+        {"version": 1,
+         "awards": [{"key": "pouch:demo", "coins": 100, "earnedOn": "2026-11-19"}],
+         "purchases": [{"itemID": "lantern", "price": 10, "at": "2026-11-19T18:00:00Z"},
+                       {"itemID": "sprout", "price": 12, "at": "2026-11-19T18:00:00Z"},
+                       {"itemID": "lily-planter", "price": 35, "at": "2026-11-19T18:00:00Z"}],
+         "placements": [{"slotID": "light-1", "itemID": "lantern"},
+                        {"slotID": "ground-1", "itemID": "sprout"},
+                        {"slotID": "water-1", "itemID": "lily-planter"},
+                        {"slotID": "attic", "itemID": "seashell"}]}
+        """#
+        let ledger = try RewardsCodec.decode(Data(json.utf8))
+        XCTAssertEqual(ledger.spot(of: "lantern"), point(18, 23), "where light-1 was")
+        XCTAssertEqual(ledger.spot(of: "sprout"), point(13, 79), "where ground-1 was")
+        XCTAssertEqual(ledger.spot(of: "lily-planter"), point(49, 51), "where water-1 was")
+        XCTAssertNil(ledger.spot(of: "seashell"), "an unknown spot (and an item not owned) is dropped")
+        XCTAssertEqual(ledger.placements.count, 3)
+    }
+
     func testLoadingRepairsPlacements() {
         let purchases = [Purchase(itemID: "lantern", price: 10, at: noon), Purchase(itemID: "sprout", price: 12, at: noon)]
         let ledger = RewardsLedger(
             awards: [Award(key: .pouch("a"), coins: 50, earnedOn: day)!],
             purchases: purchases,
             placements: [
-                "light-1": "lantern",      // fine
-                "light-2": "lantern",      // the same item twice: dropped
-                "ground-1": "mushroom",    // not owned: dropped
-                "water-1": "sprout",       // wrong kind: dropped
-                "attic": "sprout",         // unknown spot: dropped
+                "lantern": point(18, 23),            // fine
+                "sprout": point(64, 54),             // in the pond: nudged to the shore
+                "mushroom": point(10, 30),           // not owned: dropped
             ]
         )
-        XCTAssertEqual(ledger.placements, ["light-1": "lantern"])
+        XCTAssertEqual(ledger.spot(of: "lantern"), point(18, 23))
+        guard case .point(let sprout) = ledger.spot(of: "sprout") else { return XCTFail("the sprout was dropped") }
+        XCTAssertTrue(CampGeometry.allows(.ground, at: sprout))
+        XCTAssertNil(ledger.spot(of: "mushroom"))
         XCTAssertEqual(ledger.balance, 28, "purchases stay as history")
     }
 
     // MARK: String lights
 
     func testStringLightsHangOnAStrandRoute() throws {
-        var ledger = RewardsLedger(awards: [Award(key: .pouch("demo"), coins: 200, earnedOn: LocalDate(year: 2026, month: 10, day: 1)!)!])
-        try ledger.buy("string-lights", at: Date(timeIntervalSince1970: 0))
-        XCTAssertThrowsError(try ledger.place("string-lights", in: "light-2")) {
-            XCTAssertEqual($0 as? RewardsLedger.Problem, .wrongSlotKind, "not in a corner any more")
+        var ledger = ledger(coins: 200)
+        try ledger.buy("string-lights", at: noon)
+        XCTAssertThrowsError(try ledger.place("string-lights", at: point(110, 23))) {
+            XCTAssertEqual($0 as? RewardsLedger.Problem, .wrongSlotKind, "not in a corner")
         }
-        try ledger.place("string-lights", in: "strand-pond")
-        XCTAssertEqual(ledger.item(in: "strand-pond"), "string-lights")
-        // Moving it to the other route frees the first.
-        try ledger.place("string-lights", in: "strand-back")
-        XCTAssertNil(ledger.item(in: "strand-pond"))
-        XCTAssertEqual(ledger.item(in: "strand-back"), "string-lights")
-        XCTAssertThrowsError(try ledger.place("lantern", in: "strand-back"), "only strands go on a route")
-        XCTAssertEqual(CampCatalog.slots.filter { $0.kind == .strand }.map(\.id), ["strand-pond", "strand-back"])
+        try ledger.place("string-lights", at: .route("strand-pond"))
+        XCTAssertEqual(ledger.item(onRoute: "strand-pond"), "string-lights")
+        try ledger.place("string-lights", at: .route("strand-back"))
+        XCTAssertNil(ledger.item(onRoute: "strand-pond"))
+        XCTAssertEqual(ledger.item(onRoute: "strand-back"), "string-lights")
+        XCTAssertThrowsError(try ledger.placeSuggested("string-lights"), "she picks a route herself")
     }
 
     func testStringLightsSavedInACornerGoBackToStorage() throws {
-        let award = Award(key: .pouch("demo"), coins: 200, earnedOn: LocalDate(year: 2026, month: 10, day: 1)!)!
-        let bought = Purchase(itemID: "string-lights", price: 90, at: Date(timeIntervalSince1970: 0))
-        // Placed in a light spot before string lights hung on routes.
-        let ledger = RewardsLedger(awards: [award], purchases: [bought], placements: ["light-2": "string-lights"])
-        XCTAssertNil(ledger.item(in: "light-2"))
+        let json = #"""
+        {"version": 1, "awards": [{"key": "pouch:demo", "coins": 200, "earnedOn": "2026-11-19"}],
+         "purchases": [{"itemID": "string-lights", "price": 90, "at": "2026-11-19T18:00:00Z"}],
+         "placements": [{"slotID": "light-2", "itemID": "string-lights"}]}
+        """#
+        let ledger = try RewardsCodec.decode(Data(json.utf8))
+        XCTAssertNil(ledger.spot(of: "string-lights"))
         XCTAssertEqual(ledger.storedItems(), ["string-lights"], "kept, ready to hang")
     }
 }

@@ -12,13 +12,16 @@ import TippyModeration
 /// - one of each decoration: buying an owned item is refused;
 /// - a purchase is recorded only if the balance covers it, so it never goes negative;
 /// - grants (decorations found on the Wander) are once per key and cost nothing;
-/// - a placement puts an owned item in a spot of its kind; an item is in at most
-///   one spot, and placing into an occupied spot puts the previous item away.
+/// - a placement puts an owned item where its kind may go (`CampGeometry`),
+///   nudged to the nearest allowed point; an item is in at most one place; a
+///   strand route holds one strand, so hanging another puts the first away;
+/// - at most `CampGeometry.maxOut` decorations are out at once.
 ///
 /// The balance (earned minus spent) and what she owns (bought plus granted) are
 /// derived, never stored.
 public struct RewardsLedger: Hashable, Sendable {
-    public static let currentVersion = 1
+    /// 2: placements are free positions (spec 09) instead of fixed spots.
+    public static let currentVersion = 2
 
     public enum Problem: Error, Equatable, Sendable {
         case unknownItem
@@ -28,6 +31,8 @@ public struct RewardsLedger: Hashable, Sendable {
         case notOwned
         case unknownSlot
         case wrongSlotKind
+        /// Twelve decorations are out already: put one away first.
+        case campFull
     }
 
     public private(set) var awards: [AwardKey: Award]
@@ -37,15 +42,15 @@ public struct RewardsLedger: Hashable, Sendable {
     public private(set) var purchases: [Purchase]
     /// Decorations found on the Wander: `find:<landmark>` to item ID.
     public private(set) var grants: [AwardKey: String]
-    /// Slot ID to the item placed there.
-    public private(set) var placements: [String: String]
+    /// Item ID to where it's placed.
+    public private(set) var placements: [String: CampSpot]
 
     public init(
         awards: [Award] = [],
         recaps: [WeeklyRecap] = [],
         purchases: [Purchase] = [],
         grants: [AwardKey: String] = [:],
-        placements: [String: String] = [:]
+        placements: [String: CampSpot] = [:]
     ) {
         // The first award for a key wins: it was recorded first.
         self.awards = Dictionary(awards.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
@@ -54,15 +59,16 @@ public struct RewardsLedger: Hashable, Sendable {
         self.purchases = purchases
         self.grants = grants.filter { CampCatalog.item($0.value) != nil }
         self.placements = [:]
-        // Repair placements: known spot and item, owned, the right kind, one spot per item.
-        for slotID in placements.keys.sorted() {
-            guard let itemID = placements[slotID],
-                  let slot = CampCatalog.slot(slotID),
+        // Repair placements: a known, owned item where its kind may go (nudged
+        // if it isn't quite), one strand per route, and no more than may be out.
+        for itemID in placements.keys.sorted() {
+            guard let spot = placements[itemID],
                   let item = CampCatalog.item(itemID),
-                  item.kind == slot.kind,
                   owned.contains(itemID),
-                  !self.placements.values.contains(itemID) else { continue }
-            self.placements[slotID] = itemID
+                  self.placements.count < CampGeometry.maxOut,
+                  let fixed = RewardsLedger.resolve(spot, for: item),
+                  !(item.kind == .strand && self.placements.values.contains(fixed)) else { continue }
+            self.placements[itemID] = fixed
         }
     }
 
@@ -130,28 +136,68 @@ public struct RewardsLedger: Hashable, Sendable {
         return true
     }
 
-    /// Places an owned item in a spot of its kind. If it's already placed
-    /// elsewhere it moves; if the spot is taken, the item there is put away.
-    public mutating func place(_ itemID: String, in slotID: String) throws {
-        guard let slot = CampCatalog.slot(slotID) else { throw Problem.unknownSlot }
+    /// Places an owned item at a spot, and returns where it ended up: a point
+    /// is nudged to the nearest one its kind may stand on. Placing a placed
+    /// item moves it. A strand hangs only on a route, and replaces any strand
+    /// already there (that one goes back to storage). Refused when twelve are
+    /// out already and this one isn't one of them.
+    @discardableResult
+    public mutating func place(_ itemID: String, at spot: CampSpot) throws -> CampSpot {
         guard let item = CampCatalog.item(itemID) else { throw Problem.unknownItem }
         guard owns(itemID) else { throw Problem.notOwned }
-        guard item.kind == slot.kind else { throw Problem.wrongSlotKind }
-        for (otherSlot, placed) in placements where placed == itemID { placements[otherSlot] = nil }
-        placements[slotID] = itemID
+        if case .route(let id) = spot, CampCatalog.route(id) == nil { throw Problem.unknownSlot }
+        guard let fixed = RewardsLedger.resolve(spot, for: item) else { throw Problem.wrongSlotKind }
+        guard placements[itemID] != nil || placements.count < CampGeometry.maxOut else { throw Problem.campFull }
+        if case .route = fixed {
+            for (other, otherSpot) in placements where otherSpot == fixed && other != itemID { placements[other] = nil }
+        }
+        placements[itemID] = fixed
+        return fixed
     }
 
-    /// Empties a spot; its item stays owned, in storage.
-    public mutating func store(slotID: String) {
-        placements[slotID] = nil
+    /// Places an owned item where she hasn't picked a point: a familiar spot
+    /// for its kind that's free, else the nearest open point. Not for strands,
+    /// which she hangs on a route of her choice.
+    @discardableResult
+    public mutating func placeSuggested(_ itemID: String) throws -> CampSpot {
+        guard let item = CampCatalog.item(itemID) else { throw Problem.unknownItem }
+        let taken = placements.compactMap { id, spot -> CampPoint? in
+            guard id != itemID, case .point(let point) = spot else { return nil }
+            return point
+        }
+        guard let point = CampGeometry.suggestedPoint(for: item.kind, avoiding: taken) else { throw Problem.wrongSlotKind }
+        return try place(itemID, at: .point(point))
     }
 
-    public func item(in slotID: String) -> String? { placements[slotID] }
+    /// Puts a placed item away; it stays owned, in storage.
+    public mutating func store(_ itemID: String) {
+        placements[itemID] = nil
+    }
+
+    /// Where an item is placed, if it is.
+    public func spot(of itemID: String) -> CampSpot? { placements[itemID] }
+
+    /// The strand hanging on a route, if any.
+    public func item(onRoute routeID: String) -> String? {
+        placements.first { $0.value == .route(routeID) }?.key
+    }
 
     /// Owned items not placed anywhere, in catalog order.
     public func storedItems() -> [String] {
-        let placed = Set(placements.values)
-        return CampCatalog.items.map(\.id).filter { owns($0) && !placed.contains($0) }
+        CampCatalog.items.map(\.id).filter { owns($0) && placements[$0] == nil }
+    }
+
+    /// A spot made valid for an item: a point where its kind may stand (nudged
+    /// if needed), or a known route for a strand. Nil when it can't go there.
+    static func resolve(_ spot: CampSpot, for item: CatalogItem) -> CampSpot? {
+        switch spot {
+        case .route(let id):
+            guard item.kind == .strand, CampCatalog.route(id) != nil else { return nil }
+            return spot
+        case .point(let point):
+            guard item.kind != .strand, let allowed = CampGeometry.nearestAllowed(item.kind, to: point) else { return nil }
+            return .point(allowed)
+        }
     }
 
     // MARK: Recaps
@@ -186,9 +232,15 @@ extension RewardsLedger: Codable {
         let itemID: String
     }
 
-    private struct PlacementRecord: Codable {
+    /// A placement as saved before free placement (version 1): a fixed spot.
+    private struct SlotPlacementRecord: Codable {
         let slotID: String
         let itemID: String
+    }
+
+    private struct PlacementRecord: Codable {
+        let itemID: String
+        let spot: CampSpot
     }
 
     public init(from decoder: Decoder) throws {
@@ -205,13 +257,25 @@ extension RewardsLedger: Codable {
         // Fields added by spec 02 default to empty, so files from before it still load.
         let purchases = try c.decodeIfPresent([Purchase].self, forKey: .purchases) ?? []
         let grants = try c.decodeIfPresent([GrantRecord].self, forKey: .grants) ?? []
-        let placements = try c.decodeIfPresent([PlacementRecord].self, forKey: .placements) ?? []
+        // Version 1 saved fixed spots; each becomes the same point (or route).
+        var placements: [String: CampSpot] = [:]
+        if version < 2 {
+            for record in try c.decodeIfPresent([SlotPlacementRecord].self, forKey: .placements) ?? [] {
+                if let spot = CampGeometry.spot(forLegacySlot: record.slotID), placements[record.itemID] == nil {
+                    placements[record.itemID] = spot
+                }
+            }
+        } else {
+            for record in try c.decodeIfPresent([PlacementRecord].self, forKey: .placements) ?? [] where placements[record.itemID] == nil {
+                placements[record.itemID] = record.spot
+            }
+        }
         self.init(
             awards: awards,
             recaps: recaps,
             purchases: purchases,
             grants: Dictionary(grants.map { ($0.key, $0.itemID) }, uniquingKeysWith: { first, _ in first }),
-            placements: Dictionary(placements.map { ($0.slotID, $0.itemID) }, uniquingKeysWith: { first, _ in first })
+            placements: placements
         )
     }
 
@@ -223,6 +287,6 @@ extension RewardsLedger: Codable {
         try c.encode(recaps.values.sorted { $0.weekStart < $1.weekStart }, forKey: .recaps)
         try c.encode(purchases, forKey: .purchases)
         try c.encode(grants.map { GrantRecord(key: $0.key, itemID: $0.value) }.sorted { $0.key < $1.key }, forKey: .grants)
-        try c.encode(placements.map { PlacementRecord(slotID: $0.key, itemID: $0.value) }.sorted { $0.slotID < $1.slotID }, forKey: .placements)
+        try c.encode(placements.map { PlacementRecord(itemID: $0.key, spot: $0.value) }.sorted { $0.itemID < $1.itemID }, forKey: .placements)
     }
 }

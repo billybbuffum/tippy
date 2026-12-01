@@ -2,7 +2,8 @@ import XCTest
 
 /// The camp: the shop and decorating (spec 02). One scenario per method; see SmokeSupport.swift.
 final class CampScenarios: SmokeScenario {
-    /// Open the shop from the coin badge, buy the lantern, place it straight away.
+    /// Open the shop from the coin badge, buy the lantern, and "Place it now":
+    /// it's put somewhere free for her to drag where she likes (spec 09).
     func testBuyAndPlace() {
         launch(seed: .coins)
         screen("home", element("camp-scene"))
@@ -14,11 +15,11 @@ final class CampScenarios: SmokeScenario {
         screen("bought", element("bought-label"))
         XCTAssertEqual(element("shop-balance-label").label, "110 coins")
         element("place-now-button").tap()
-        screen("choose-spot", element("camp-slot-light-1"))
-        element("camp-slot-light-1").tap()
-        pause()
+        screen("placed-for-you", element("camp-item-lantern"))
+        XCTAssertTrue(element("decorate-hint-label").label.contains("Drag the paper lantern"), element("decorate-hint-label").label)
         element("decorate-done-button").tap()
-        screen("placed", element("camp-item-lantern"))
+        screen("placed", element("log-drink-button"))
+        XCTAssertTrue(element("camp-item-lantern").exists)
         XCTAssertEqual(element("coin-balance-label").label, "110 coins")
     }
 
@@ -36,7 +37,6 @@ final class CampScenarios: SmokeScenario {
         XCTAssertTrue(element("bought-label").label.hasSuffix("are yours!"), element("bought-label").label)
         element("place-now-button").tap()
         screen("pick-a-route", element("camp-slot-strand-pond"))
-        XCTAssertFalse(element("camp-slot-light-1").isEnabled, "not in a corner")
         element("camp-slot-strand-pond").tap()
         pause()
         element("decorate-done-button").tap()
@@ -67,27 +67,30 @@ final class CampScenarios: SmokeScenario {
         screen("home-again", element("camp-scene"))
     }
 
-    /// Decorate: move the sprout, put the seashell away, place the mushroom from storage.
+    /// Decorate freely (spec 09): drag the sprout across the camp, put the
+    /// seashell away, and tap the bare ground to place the mushroom there.
     func testDecorateMoveStore() {
         launch(seed: .furnishedCamp)
         screen("camp", element("camp-item-sprout"))
         element("decorate-button").tap()
-        screen("decorating", element("camp-slot-ground-1"))
+        screen("decorating", element("camp-ground"))
 
-        element("camp-slot-ground-1").tap()
-        screen("sprout-spot", element("move-item-button"))
-        element("move-item-button").tap()
-        screen("choose-new-spot", element("decorate-hint-label"))
-        element("camp-slot-ground-5").tap()
+        let sprout = element("camp-item-sprout")
+        let before = sprout.frame
+        let from = sprout.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let to = element("camp-scene").coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: 0.3))
+        from.press(forDuration: 0.5, thenDragTo: to)
         pause()
+        screen("sprout-dragged", sprout)
+        XCTAssertGreaterThan(sprout.frame.midX, before.midX + 100, "the sprout moved across the camp")
 
-        element("camp-slot-ground-4").tap()
-        screen("seashell-spot", element("store-item-button"))
+        tapWhenSettled(element("camp-item-seashell"))
+        screen("seashell-options", element("store-item-button"))
         element("store-item-button").tap()
         pause()
 
-        element("camp-slot-ground-2").tap()
-        screen("empty-spot", element("place-mushroom-button"))
+        element("camp-scene").coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)).tap()
+        screen("empty-ground", element("place-mushroom-button"))
         element("place-mushroom-button").tap()
         pause()
 

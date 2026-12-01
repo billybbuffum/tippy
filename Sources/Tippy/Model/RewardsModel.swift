@@ -88,7 +88,19 @@ final class RewardsModel {
 
     func canAfford(_ item: CatalogItem) -> Bool { ledger.balance >= item.price }
 
-    func item(in slotID: String) -> CatalogItem? { ledger.item(in: slotID).flatMap(CampCatalog.item) }
+    /// What's out in the camp and where, for the scene.
+    var placed: [(item: CatalogItem, spot: CampSpot)] {
+        ledger.placements.compactMap { id, spot in CampCatalog.item(id).map { (item: $0, spot: spot) } }
+            .sorted { $0.item.id < $1.item.id }
+    }
+
+    func spot(of itemID: String) -> CampSpot? { ledger.spot(of: itemID) }
+
+    /// The strand hanging on a route, if any.
+    func item(onRoute routeID: String) -> CatalogItem? { ledger.item(onRoute: routeID).flatMap(CampCatalog.item) }
+
+    /// Whether twelve are out already (spec 09).
+    var campIsFull: Bool { ledger.placements.count >= CampGeometry.maxOut }
 
     /// Owned items not placed anywhere, optionally only those that fit `kind`.
     func storedItems(fitting kind: SlotKind? = nil) -> [CatalogItem] {
@@ -104,13 +116,21 @@ final class RewardsModel {
         return mutate { try $0.buy(itemID, at: now) }
     }
 
+    /// Places (or moves) an item; a point is nudged to where its kind may go.
     @discardableResult
-    func place(_ itemID: String, in slotID: String) -> Bool {
-        mutate { try $0.place(itemID, in: slotID) }
+    func place(_ itemID: String, at spot: CampSpot) -> Bool {
+        mutate { _ = try $0.place(itemID, at: spot) }
     }
 
-    func store(slotID: String) {
-        mutate { $0.store(slotID: slotID) }
+    /// Places an item at a free, familiar spot for its kind, for "Place it now".
+    @discardableResult
+    func placeSuggested(_ itemID: String) -> Bool {
+        mutate { _ = try $0.placeSuggested(itemID) }
+    }
+
+    /// Puts a placed item away, into storage.
+    func store(_ itemID: String) {
+        mutate { $0.store(itemID) }
     }
 
     /// The recap was seen; `nextWeekIdea` is her optional idea for the week after.
@@ -177,7 +197,8 @@ extension RewardsLedger.Problem {
         case .insufficientCoins: return "Not enough coins for that yet. Every check-in earns more."
         case .notOwned: return "Buy or find that decoration first."
         case .unknownSlot: return "That spot isn't in the camp."
-        case .wrongSlotKind: return "That decoration doesn't fit in that spot."
+        case .wrongSlotKind: return "That decoration doesn't fit there."
+        case .campFull: return "Twelve decorations are out already. Put one away to make room."
         }
     }
 }

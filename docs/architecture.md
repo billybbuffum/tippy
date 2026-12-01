@@ -306,13 +306,14 @@ Use these terms exactly in code, tests, UI copy and docs. If one changes, update
 | **Camp** *(Rewards)* | Home: the pond scene where the active pet lives and decorations are placed | `CampSceneView`, `CampLayout` |
 | **Catalog item**, **slot** *(Rewards)* | A decoration with a stable ID, price and kind (ground, water, light, strand); a spot in the camp of one kind | `CatalogItem`, `CampSlot`, `SlotKind`, `CampCatalog` |
 | **Strand route** *(Rewards)* | A spot that is a route between two posts (across the pond, along the back), where string lights hang | `SlotKind.strand`, `StrandRoute`, `StringLightsStrand` |
+| **Camp spot**, **keep-clear zone** *(Rewards)* | Where a decoration is: a point on the camp's 128-pixel grid, or a strand route; areas (the pets, the nest, the speech bubble) no decoration may cover, which a placement is nudged out of | `CampSpot`, `CampPoint`, `CampGeometry` |
 | **Coins** *(Rewards)* | Earned per check-in (5), with bonuses for drink-free days (+3) and weeks within the goal (+15); recorded once per fact, never revoked. The balance is earned minus spent | `RewardsLedger`, `balance`, `EarningRules` |
 | **Award** *(Rewards)* | Coins recorded once for one fact (a check-in, a drink-free day, a week within its goal, a pouch); never removed | `Award`, `AwardPolicy`, `record` |
 | **Award key** *(Rewards)* | The fact an award was earned for, `"<kind>:<id>"` (`checkIn:2026-11-19`, `weekGoal:2026-11-16`); one award per key | `AwardKey` |
 | **Back-fill window** *(Rewards)* | A day earns coins only within 7 days of the sync (`day >= today - 7`), so remembering a missed day pays but old history can't be farmed | `backfillDays` |
-| **Decoration**, **purchase**, **placement** *(Rewards)* | A catalog item; buying it (one of each, never past the balance); putting it in a spot of its kind (moving and storing are free) | `Purchase`, `buy`, `place`, `placements` |
+| **Decoration**, **purchase**, **placement** *(Rewards)* | A catalog item; buying it (one of each, never past the balance); putting it where its kind may go, nudged clear of the pet (moving and storing are free; at most 12 out) | `Purchase`, `buy`, `place`, `placements` |
 | **Owned**, **stored**, **grant** *(Rewards)* | Bought or found; owned but not placed; a found decoration given once per `find:<landmark>` key | `owned`, `storedItems()`, `grant` |
-| **Decorate mode** *(Rewards)* | Home with every spot outlined, to place, move or put away decorations by tapping | `HomeView`, `HomeDock` |
+| **Decorate mode** *(Rewards)* | Home with every decoration draggable: drag to move, tap for options, tap the ground to place one | `HomeView`, `HomeDock`, `CampSceneView`, `SlotSheet` |
 | **World**, **world grid** *(UI)* | Home's full-screen scene (sky, treeline, pond camp, ground) and its grid of one art pixel = width / 132 | `WorldBackdrop`, `WorldLayout`, `SkyTime`, `PixelGrid` |
 | **HUD**, **dock**, **notice** *(UI)* | The pixel panels over the sky (nameplate, coins, week meter); the wooden shelf of buttons at the bottom; a one-time parchment panel under the HUD | `HomeHUD`, `WeekMeter`, `HomeDock`, `FindCard`, `ReminderOfferCard` |
 | **Pixel kit**, **UI grid** *(UI)* | The panels, buttons, icons, fonts and palette every pixel screen is built from, on a 2 pt grid | `PixelPanel`, `PixelButtonStyle`, `PixelIcon`, `PixelFonts`, `PixelPalette` |

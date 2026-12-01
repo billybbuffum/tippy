@@ -19,23 +19,19 @@ enum CampLayout {
     /// The outlined target for a spot in decorate mode.
     static let slotTargetSize: CGFloat = 0.17
 
-    static func point(for slotID: String) -> CGPoint {
-        switch slotID {
-        case "water-1": return CGPoint(x: 0.38, y: 0.40)
-        case "water-2": return CGPoint(x: 0.64, y: 0.44)
-        case "light-1": return CGPoint(x: 0.14, y: 0.18)
-        case "light-2": return CGPoint(x: 0.86, y: 0.18)
-        case "ground-1": return CGPoint(x: 0.10, y: 0.62)
-        case "ground-2": return CGPoint(x: 0.20, y: 0.88)
-        case "ground-3": return CGPoint(x: 0.50, y: 0.92)
-        case "ground-4": return CGPoint(x: 0.80, y: 0.88)
-        case "ground-5": return CGPoint(x: 0.90, y: 0.62)
-        // A strand route's target sits clear of the other spots: above the
-        // pond for the pond route, at the top edge for the back one.
-        case "strand-pond": return CGPoint(x: 0.50, y: 0.27)
-        case "strand-back": return CGPoint(x: 0.50, y: 0.05)
-        default: return CGPoint(x: 0.50, y: 0.50)
+    /// Where a placed decoration is drawn, as a fraction of the camp square:
+    /// its point, or for a strand the button that stands for its route.
+    static func point(for spot: CampSpot) -> CGPoint {
+        switch spot {
+        case .point(let point): return CGPoint(x: point.fractionX, y: point.fractionY)
+        case .route(let id): return routeTarget(id)
         }
+    }
+
+    /// A route's decorate-mode button, clear of where things usually stand:
+    /// above the pond for the pond route, at the top edge for the back one.
+    static func routeTarget(_ routeID: String) -> CGPoint {
+        routeID == "strand-back" ? CGPoint(x: 0.50, y: 0.05) : CGPoint(x: 0.50, y: 0.27)
     }
 
     /// A decoration's drawn size; the willow arch is the one showpiece drawn larger.
@@ -71,27 +67,21 @@ enum CampLayout {
         return SpriteAnimation(strip: strip, durations: [0.65, 0.14, 0.14, 0.17])
     }
 
-    /// "Ground spot 2", for VoiceOver and the spot's sheet.
-    static func label(for slot: CampSlot) -> String {
-        let number = slot.id.split(separator: "-").last.map(String.init) ?? ""
-        switch slot.kind {
-        case .ground: return "Ground spot \(number)"
-        case .water: return "Pond spot \(number)"
-        case .light: return "Light spot \(number)"
-        case .strand: return slot.id == "strand-back" ? "Along the back" : "Across the pond"
+    /// A route's name: "Across the pond", "Along the back".
+    static func label(forRoute routeID: String) -> String {
+        routeID == "strand-back" ? "Along the back" : "Across the pond"
+    }
+
+    /// How far forward a decoration is drawn: lower in the camp is nearer, so
+    /// it's drawn in front (spec 09). The strand across the pond hangs above
+    /// the water and its decorations but behind the pet; the back one behind
+    /// everything.
+    static func depth(for spot: CampSpot) -> CGFloat {
+        switch spot {
+        case .point(let point): return point.fractionY
+        case .route(let id): return id == "strand-back" ? 0.0 : 0.6
         }
     }
-
-    /// How far forward a spot's decoration is drawn: its spot's height, except
-    /// the strand across the pond, which hangs above the water and its
-    /// decorations, but behind the pet.
-    static func depth(for slotID: String) -> CGFloat {
-        slotID == "strand-pond" ? 0.6 : point(for: slotID).y
-    }
-
-    /// Spots behind the pet (drawn first) and in front of it, each back to front.
-    static var slotsBehindPet: [CampSlot] { CampCatalog.slots.filter { depth(for: $0.id) < pet.y }.sorted { depth(for: $0.id) < depth(for: $1.id) } }
-    static var slotsInFrontOfPet: [CampSlot] { CampCatalog.slots.filter { depth(for: $0.id) >= pet.y }.sorted { depth(for: $0.id) < depth(for: $1.id) } }
 }
 
 /// A decoration's sprite, looping when allowed, or a simple placeholder when

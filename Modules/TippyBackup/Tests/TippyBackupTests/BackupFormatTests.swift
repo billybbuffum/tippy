@@ -18,7 +18,7 @@ final class BackupFormatTests: XCTestCase {
         try journal.reflect(on: thursday, prompt: ReflectionPrompts.afterDrinkFree[0], answer: "A walk", at: noon, today: thursday)
         var rewards = RewardsLedger(awards: AwardPolicy.eligibleAwards(journal: journal, today: thursday))
         try rewards.buy("lantern", at: noon)
-        try rewards.place("lantern", in: "light-1")
+        try rewards.place("lantern", at: .point(CampPoint(x: 18, y: 23)))
         var wander = WanderState.starting(petName: "Pip")
         _ = wander.sync(journal: journal, today: thursday)
         return BackupBundle(journal: journal, rewards: rewards, wander: wander)

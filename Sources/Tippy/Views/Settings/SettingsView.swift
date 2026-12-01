@@ -12,6 +12,9 @@ struct SettingsView: View {
     @State private var importing = false
     @State private var pendingRestore: BackupModel.PendingRestore?
     @Environment(BackupModel.self) private var backup
+    @Environment(RewardsModel.self) private var rewards
+    /// Taps on the build number; seven reveal the tester section.
+    @State private var buildTaps = 0
 
     var body: some View {
         let u = PixelGrid.uiPoint
@@ -44,6 +47,9 @@ struct SettingsView: View {
                     }
                     backupSection
                     about
+                    if buildTaps >= 7 {
+                        tester
+                    }
                 }
                 .padding(.horizontal, 6 * u)
                 .padding(.bottom, 8 * u)
@@ -145,8 +151,30 @@ struct SettingsView: View {
                 Text(buildNumber)
             }
             .pixelFont(.body, 10)
+            .contentShape(Rectangle())
+            // Seven taps reveal the tester section, like a phone's developer options.
+            .onTapGesture { withAnimation { buildTaps += 1 } }
             .accessibilityElement(children: .combine)
+            .accessibilityAction(named: "Tap") { withAnimation { buildTaps += 1 } }
             .accessibilityIdentifier("build-number-label")
+        }
+    }
+
+    /// For testing on a real phone: coins without logging, clearly marked as
+    /// tester awards. Hidden until the build number is tapped seven times.
+    private var tester: some View {
+        PixelSection(
+            title: "Tester",
+            footer: "For trying things out. Test coins are saved as their own kind of award, on this phone only."
+        ) {
+            Button("Add 100 test coins") {
+                rewards.addTesterCoins(100, on: model.today)
+            }
+            .buttonStyle(.pixel(.teal, size: 10))
+            .accessibilityIdentifier("tester-coins-button")
+            Text("Test coins so far: \(rewards.testerCoins)")
+                .pixelFont(.body, 10)
+                .accessibilityIdentifier("tester-coins-label")
         }
     }
 

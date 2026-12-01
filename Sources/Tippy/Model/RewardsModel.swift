@@ -128,6 +128,16 @@ final class RewardsModel {
         mutate { _ = try $0.placeSuggested(itemID) }
     }
 
+    /// Coins added by hand from the hidden tester section, so far.
+    var testerCoins: Int { ledger.testerCoins }
+
+    /// Adds coins for testing (the hidden tester section in Settings).
+    func addTesterCoins(_ coins: Int, on day: LocalDate) {
+        var added: Award?
+        mutate { added = $0.addTesterCoins(coins, on: day) }
+        if let added { noteEarned(added.coins) }
+    }
+
     /// How a strand of lights shines.
     func lights(for itemID: String) -> LightSettings { ledger.lights(for: itemID) }
 

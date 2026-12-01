@@ -23,6 +23,12 @@ public struct AwardKey: Hashable, Comparable, Codable, Sendable, CustomStringCon
     public static func pouch(_ landmarkID: String) -> AwardKey { AwardKey(rawValue: "pouch:\(landmarkID)") }
     /// A decoration found on the Wander (spec 02 records these as grants).
     public static func find(_ landmarkID: String) -> AwardKey { AwardKey(rawValue: "find:\(landmarkID)") }
+    /// Coins added by hand from the hidden tester section in Settings, numbered
+    /// in order. Never earned by logging; kept apart so they're easy to tell.
+    public static func tester(_ number: Int) -> AwardKey { AwardKey(rawValue: "tester:\(number)") }
+
+    /// Whether this is a tester award rather than a real one.
+    public var isTester: Bool { rawValue.hasPrefix("tester:") }
 
     public var description: String { rawValue }
 

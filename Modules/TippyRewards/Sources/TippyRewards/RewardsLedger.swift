@@ -102,6 +102,18 @@ public struct RewardsLedger: Hashable, Sendable {
 
     public func hasAward(_ key: AwardKey) -> Bool { award(for: key) != nil }
 
+    /// Coins added from the hidden tester section, so far.
+    public var testerCoins: Int { awards.values.filter(\.key.isTester).reduce(0) { $0 + $1.coins } }
+
+    /// Adds coins by hand for testing (the hidden tester section in Settings),
+    /// as the next `tester:<n>` award. Returns it, or nil for a non-positive amount.
+    @discardableResult
+    public mutating func addTesterCoins(_ coins: Int, on day: LocalDate) -> Award? {
+        let number = awards.keys.filter(\.isTester).count + 1
+        guard let award = Award(key: .tester(number), coins: coins, earnedOn: day) else { return nil }
+        return record(award) ? award : nil
+    }
+
     public func award(for key: AwardKey) -> Award? {
         if let exact = awards[key] { return exact }
         guard let week = RewardWeek.week(for: key) else { return nil }

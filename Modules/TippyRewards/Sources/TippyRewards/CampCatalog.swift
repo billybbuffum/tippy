@@ -10,8 +10,8 @@ public enum SlotKind: String, Codable, CaseIterable, Sendable {
     case strand
 }
 
-/// A spot in the camp scene a decoration can be placed in. IDs are stable:
-/// saved placements refer to them.
+/// A strand route in the camp (spec 09: other decorations are placed freely).
+/// IDs are stable: saved placements refer to them.
 public struct CampSlot: Identifiable, Hashable, Sendable {
     public let id: String
     public let kind: SlotKind
@@ -49,17 +49,9 @@ public struct CatalogItem: Identifiable, Hashable, Sendable {
 /// (cheapest first). Three starters cost 10–12 so the first check-ins buy a
 /// real choice; the middle band is 25–60; showpieces 90–150.
 public enum CampCatalog {
-    public static let slots: [CampSlot] = [
-        CampSlot(id: "light-1", kind: .light),
-        CampSlot(id: "light-2", kind: .light),
-        CampSlot(id: "water-1", kind: .water),
-        CampSlot(id: "water-2", kind: .water),
-        CampSlot(id: "ground-1", kind: .ground),
-        CampSlot(id: "ground-2", kind: .ground),
-        CampSlot(id: "ground-3", kind: .ground),
-        CampSlot(id: "ground-4", kind: .ground),
-        CampSlot(id: "ground-5", kind: .ground),
-        // Routes for a strand of lights: across the pond, and along the back.
+    /// The strand routes string lights hang on. Everything else is placed
+    /// freely (spec 09, `CampGeometry`).
+    public static let routes: [CampSlot] = [
         CampSlot(id: "strand-pond", kind: .strand),
         CampSlot(id: "strand-back", kind: .strand),
     ]
@@ -87,7 +79,7 @@ public enum CampCatalog {
 
     public static func item(_ id: String) -> CatalogItem? { items.first { $0.id == id } }
 
-    public static func slot(_ id: String) -> CampSlot? { slots.first { $0.id == id } }
+    public static func route(_ id: String) -> CampSlot? { routes.first { $0.id == id } }
 
     public static var shopItems: [CatalogItem] { items.filter(\.inShop) }
 

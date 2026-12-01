@@ -1,16 +1,24 @@
 import SwiftUI
 import TippyRewards
 
-/// The pond camp: the background, her placed decorations, the pet at its
-/// spot and the nest at its spot, drawn back to front. In decorate mode every
-/// spot shows a tappable outline (only spots that fit `placingKind` while an
-/// item waits for a spot). The pet and the nest come from the caller, so the
-/// Wander decides what they are.
+/// The pond camp: the background, her decorations wherever she put them, the
+/// pet at its spot (with a companion beside it) and the nest, all drawn back to
+/// front by depth (lower is nearer). In decorate mode (spec 09) every
+/// decoration can be dragged to a new place or tapped for its options, the
+/// ground can be tapped to place something there, and the strand routes show
+/// as dashed lines with a button each. The pet and the nest come from the
+/// caller, so the Wander decides what they are.
 struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
     let isDusk: Bool
     let decorating: Bool
+    /// The kind of the item waiting to be placed, if any.
     let placingKind: SlotKind?
-    let onTapSlot: (CampSlot) -> Void
+    /// Whether the strand routes show in decorate mode (she owns a strand).
+    var showsRoutes = false
+    let onTapItem: (CatalogItem) -> Void
+    let onTapGround: (CampPoint) -> Void
+    let onTapRoute: (String) -> Void
+    let onMoveItem: (CatalogItem, CampPoint) -> Void
     var scale: CampLayout.Scale = .framed
     /// Whether a second pet is out (spec 08): the lead steps aside for it.
     var hasCompanion = false
@@ -24,13 +32,21 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
+            let placed = rewards.placed
+                .map { Entry(item: $0.item, spot: $0.spot) }
+                .sorted { CampLayout.depth(for: $0.spot) < CampLayout.depth(for: $1.spot) }
+            let lead = hasCompanion ? CampLayout.petWithCompanion : CampLayout.pet
             ZStack(alignment: .topLeading) {
                 background(width)
-                ForEach(CampLayout.slotsBehindPet) { slot in decoration(in: slot, width) }
+                if decorating {
+                    ground(width)
+                }
+                ForEach(placed.filter { CampLayout.depth(for: $0.spot) < lead.y }) { entry in
+                    decoration(entry.item, at: entry.spot, width)
+                }
                 nest()
                     .frame(width: scale.nest * width, height: scale.nest * width)
                     .position(x: CampLayout.nest.x * width, y: CampLayout.nest.y * width)
-                let lead = hasCompanion ? CampLayout.petWithCompanion : CampLayout.pet
                 pet()
                     .frame(width: scale.pet * width, height: scale.pet * width)
                     .position(x: lead.x * width, y: lead.y * width)
@@ -39,9 +55,11 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                         .frame(width: scale.companion * width, height: scale.companion * width)
                         .position(x: CampLayout.companion.x * width, y: CampLayout.companion.y * width)
                 }
-                ForEach(CampLayout.slotsInFrontOfPet) { slot in decoration(in: slot, width) }
-                if decorating {
-                    ForEach(CampCatalog.slots) { slot in target(for: slot, width) }
+                ForEach(placed.filter { CampLayout.depth(for: $0.spot) >= lead.y }) { entry in
+                    decoration(entry.item, at: entry.spot, width)
+                }
+                if decorating && (showsRoutes || placingKind == .strand) {
+                    ForEach(CampCatalog.routes) { route in routeTarget(route.id, width) }
                 }
             }
         }
@@ -69,40 +87,80 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
         }
     }
 
+    /// A placed decoration, for the scene's lists.
+    private struct Entry: Identifiable {
+        let item: CatalogItem
+        let spot: CampSpot
+        var id: String { item.id }
+    }
+
+    /// In decorate mode, the ground takes a tap: place something there.
+    private func ground(_ width: CGFloat) -> some View {
+        Color.clear
+            .frame(width: width, height: width)
+            .contentShape(Rectangle())
+            .gesture(SpatialTapGesture().onEnded { tap in
+                onTapGround(CampPoint(fractionX: tap.location.x / width, fractionY: tap.location.y / width))
+            })
+            .accessibilityElement()
+            .accessibilityLabel("The camp")
+            .accessibilityHint("Tap a spot to place something there")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onTapGround(CampPoint(x: 20, y: 40)) }
+            .accessibilityIdentifier("camp-ground")
+    }
+
     @ViewBuilder
-    private func decoration(in slot: CampSlot, _ width: CGFloat) -> some View {
-        if let item = rewards.item(in: slot.id), let route = CampLayout.strand(for: slot.id) {
-            // String lights hang along their whole route, across the scene.
-            StringLightsStrand(route: route, isDusk: isDusk, animates: MotionAllowed(reduceMotion: reduceMotion).value)
-                .frame(width: width, height: width)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(item.name), \(CampLayout.label(for: slot).lowercased())")
-                .accessibilityIdentifier("camp-item-\(item.id)")
-                .position(x: width / 2, y: width / 2)
-        } else if let item = rewards.item(in: slot.id) {
-            let point = CampLayout.point(for: slot.id)
-            let size = scale.size(for: item.id) * width
-            DecorationSprite(item: item, animates: MotionAllowed(reduceMotion: reduceMotion).value)
-                .frame(width: size, height: size)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(item.name)
-                .accessibilityIdentifier("camp-item-\(item.id)")
-                .position(x: point.x * width, y: point.y * width)
+    private func decoration(_ item: CatalogItem, at spot: CampSpot, _ width: CGFloat) -> some View {
+        switch spot {
+        case .route(let routeID):
+            if let route = CampLayout.strand(for: routeID) {
+                // String lights hang along their whole route, across the scene.
+                StringLightsStrand(route: route, isDusk: isDusk, animates: MotionAllowed(reduceMotion: reduceMotion).value)
+                    .frame(width: width, height: width)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(item.name), \(CampLayout.label(forRoute: routeID).lowercased())")
+                    .accessibilityIdentifier("camp-item-\(item.id)")
+                    .position(x: width / 2, y: width / 2)
+            }
+        case .point(let point):
+            PlacedDecoration(
+                item: item,
+                point: point,
+                size: scale.size(for: item.id) * width,
+                width: width,
+                decorating: decorating && placingKind == nil,
+                animates: MotionAllowed(reduceMotion: reduceMotion).value,
+                onTap: { onTapItem(item) },
+                onMove: { onMoveItem(item, $0) }
+            )
         }
     }
 
-    private func target(for slot: CampSlot, _ width: CGFloat) -> some View {
-        let point = CampLayout.point(for: slot.id)
+    private func routeTarget(_ routeID: String, _ width: CGFloat) -> some View {
+        let point = CampLayout.routeTarget(routeID)
         let size = scale.slotTarget * width
-        let fits = placingKind == nil || placingKind == slot.kind
-        let occupant = rewards.item(in: slot.id)
+        let fits = placingKind == nil || placingKind == .strand
+        let occupant = rewards.item(onRoute: routeID)
         return ZStack {
-            if let route = CampLayout.strand(for: slot.id), fits {
-                // A strand route shows where the wire would hang.
+            if let route = CampLayout.strand(for: routeID), fits {
+                // A route shows where the wire would hang.
                 strandPreview(route, width)
             }
-            slotButton(slot, size: size, fits: fits, occupant: occupant)
-                .position(x: point.x * width, y: point.y * width)
+            Button {
+                onTapRoute(routeID)
+            } label: {
+                Circle()
+                    .fill(Color.white.opacity(fits ? 0.22 : 0.05))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(fits ? 0.95 : 0.3), style: StrokeStyle(lineWidth: 2, dash: [5, 4])))
+                    .frame(width: size, height: size)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!fits)
+            .accessibilityLabel("\(CampLayout.label(forRoute: routeID)), \(occupant?.name ?? "empty")")
+            .accessibilityIdentifier("camp-slot-\(routeID)")
+            .position(x: point.x * width, y: point.y * width)
         }
         .frame(width: width, height: width)
     }
@@ -119,20 +177,70 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+}
 
-    private func slotButton(_ slot: CampSlot, size: CGFloat, fits: Bool, occupant: CatalogItem?) -> some View {
-        Button {
-            onTapSlot(slot)
-        } label: {
-            Circle()
-                .fill(Color.white.opacity(fits ? 0.22 : 0.05))
-                .overlay(Circle().strokeBorder(Color.white.opacity(fits ? 0.95 : 0.3), style: StrokeStyle(lineWidth: 2, dash: [5, 4])))
+/// One decoration standing at its point. In decorate mode it shows a dashed
+/// ring, follows a drag and is placed where it's dropped (the rules nudge it
+/// if that's not allowed), takes a tap for its options, and offers VoiceOver
+/// actions to nudge it a few pixels at a time.
+private struct PlacedDecoration: View {
+    let item: CatalogItem
+    let point: CampPoint
+    let size: CGFloat
+    let width: CGFloat
+    let decorating: Bool
+    let animates: Bool
+    let onTap: () -> Void
+    let onMove: (CampPoint) -> Void
+
+    @GestureState private var drag: CGSize = .zero
+
+    var body: some View {
+        let center = CGPoint(x: point.fractionX * width, y: point.fractionY * width)
+        ZStack {
+            if decorating {
+                Circle()
+                    .fill(Color.white.opacity(drag == .zero ? 0.12 : 0.25))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.9), style: StrokeStyle(lineWidth: 2, dash: [5, 4])))
+                    .frame(width: size * 0.8, height: size * 0.8)
+            }
+            DecorationSprite(item: item, animates: animates && !decorating)
                 .frame(width: size, height: size)
-                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
-        .disabled(!fits)
-        .accessibilityLabel("\(CampLayout.label(for: slot)), \(occupant?.name ?? "empty")")
-        .accessibilityIdentifier("camp-slot-\(slot.id)")
+        .scaleEffect(drag == .zero ? 1 : 1.12)
+        .contentShape(Circle().scale(0.8))
+        .gesture(moveGesture, including: decorating ? .all : .subviews)
+        .onTapGesture { if decorating { onTap() } }
+        .allowsHitTesting(decorating)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.name)
+        .accessibilityHint(decorating ? "Drag to move it, or tap for options" : "")
+        .accessibilityAddTraits(decorating ? .isButton : [])
+        .accessibilityActions {
+            if decorating {
+                Button("Move up") { nudge(0, -6) }
+                Button("Move down") { nudge(0, 6) }
+                Button("Move left") { nudge(-6, 0) }
+                Button("Move right") { nudge(6, 0) }
+            }
+        }
+        .accessibilityIdentifier("camp-item-\(item.id)")
+        .position(x: center.x + drag.width, y: center.y + drag.height)
+    }
+
+    private var moveGesture: some Gesture {
+        // Measured on screen: the decoration follows the finger, so measuring in
+        // its own (moving) space would come out short and drop it partway.
+        DragGesture(minimumDistance: 6, coordinateSpace: .global)
+            .updating($drag) { value, state, _ in state = value.translation }
+            .onEnded { value in
+                let x = point.fractionX + value.translation.width / width
+                let y = point.fractionY + value.translation.height / width
+                onMove(CampPoint(fractionX: x, fractionY: y))
+            }
+    }
+
+    private func nudge(_ dx: Int, _ dy: Int) {
+        onMove(CampPoint(x: point.x + dx, y: point.y + dy))
     }
 }

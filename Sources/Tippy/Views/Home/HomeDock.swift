@@ -8,6 +8,8 @@ import TippyRewards
 struct HomeDock: View {
     @Binding var decorating: Bool
     @Binding var placingItem: String?
+    /// A decoration just placed for her from the shop, to drag where she likes.
+    @Binding var justPlaced: String?
     let logDrink: () -> Void
     let drinkFree: () -> Void
     let openShop: () -> Void
@@ -107,6 +109,7 @@ struct HomeDock: View {
                 withAnimation {
                     decorating = false
                     placingItem = nil
+                    justPlaced = nil
                 }
             }
             .buttonStyle(.pixel(.teal, fill: false))
@@ -118,8 +121,11 @@ struct HomeDock: View {
     private var hint: String {
         if let item = placingItem.flatMap(CampCatalog.item) {
             if item.kind == .strand { return "Pick where to hang the \(item.name.lowercased())" }
-            return "Tap a spot for the \(item.name.lowercased())"
+            return "Tap where the \(item.name.lowercased()) should go"
         }
-        return "Tap a spot to place or move things"
+        if let item = justPlaced.flatMap(CampCatalog.item) {
+            return "Drag the \(item.name.lowercased()) wherever you like"
+        }
+        return "Drag things to move them, or tap the ground to add one"
     }
 }

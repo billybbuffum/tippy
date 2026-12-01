@@ -68,7 +68,7 @@ final class RewardsLedgerTests: XCTestCase {
         XCTAssertEqual(try RewardsCodec.decode(data), ledger)
         let text = String(decoding: data, as: UTF8.self)
         XCTAssertTrue(text.contains("\"checkIn:2026-11-19\""), text)
-        XCTAssertTrue(text.contains("\"version\" : 1"), text)
+        XCTAssertTrue(text.contains("\"version\" : 2"), text)
     }
 
     func testDecodesAnOldShape() throws {
@@ -87,7 +87,7 @@ final class RewardsLedgerTests: XCTestCase {
     }
 
     func testRefusesANewerVersion() {
-        let newer = #"{"version":2,"awards":[]}"#
+        let newer = #"{"version":3,"awards":[]}"#
         XCTAssertThrowsError(try RewardsCodec.decode(Data(newer.utf8)))
     }
 

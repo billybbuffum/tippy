@@ -15,6 +15,7 @@ smoke-test checklist in `CLAUDE.md` apply to every spec.
 | [06 Immersive pixel UI](./06-immersive-pixel-ui.md) | Full-screen pixel world: the pixel UI kit, the immersive Home, then parchment sheets, the continuous Wander and pixel lists | 01–04 merged | 05 §7 (art) |
 | [07 Forks and side paths on the Wander](./07-wander-forks.md) | Forks where she picks the way, side paths that loop back with their own finds, the route and walk in `TippyWander` | 03, 06 merged | 05 §7 (art); builds with spec 06's continuous Wander |
 | [08 A companion pet in the camp](./08-companion-pet.md) | A second pet out beside the lead, placed so the camp doesn't crowd | 03, 06 merged | anything |
+| [09 Free decorating](./09-free-decorating.md) | Decorations placed anywhere their kind may go, dragged in decorate mode, with keep-clear zones and a limit of 12 | 02, 08 merged | anything |
 
 ```
 main ──► 01 Rewards ──► 02 Camp ──┐

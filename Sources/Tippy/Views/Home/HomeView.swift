@@ -19,7 +19,9 @@ struct HomeView: View {
     @State private var decorating = false
     /// An item waiting for a spot ("Place it now", or "Move to another spot").
     @State private var placingItem: String?
-    @State private var slotSheet: CampSlot?
+    @State private var campTarget: CampTarget?
+    /// A decoration just placed for her from the shop, for the dock's hint.
+    @State private var justPlaced: String?
     @State private var shopAfterSheet = false
     @State private var visiting: VisitorItem?
     /// Whether Home is the screen in front (nothing pushed over it). A plain
@@ -49,6 +51,7 @@ struct HomeView: View {
                 HomeDock(
                     decorating: $decorating,
                     placingItem: $placingItem,
+                    justPlaced: $justPlaced,
                     logDrink: { showingLog = true },
                     drinkFree: markDrinkFree,
                     openShop: { showingShop = true }
@@ -68,17 +71,23 @@ struct HomeView: View {
             .sheet(isPresented: $showingSettings, onDismiss: presentHatch) { SettingsView() }
             .sheet(isPresented: $showingShop, onDismiss: presentHatch) {
                 ShopView { itemID in
+                    // A strand waits for her to pick a route; anything else is
+                    // put somewhere sensible straight away, to drag where she likes.
                     decorating = true
-                    placingItem = itemID
+                    if CampCatalog.item(itemID)?.kind == .strand {
+                        placingItem = itemID
+                    } else if rewards.placeSuggested(itemID) {
+                        justPlaced = itemID
+                    }
                 }
             }
-            .sheet(item: $slotSheet, onDismiss: {
+            .sheet(item: $campTarget, onDismiss: {
                 if shopAfterSheet {
                     shopAfterSheet = false
                     showingShop = true
                 }
-            }) { slot in
-                SlotSheet(slot: slot, move: { placingItem = $0 }, wantsShop: { shopAfterSheet = true })
+            }) { target in
+                SlotSheet(target: target, move: { placingItem = $0 }, wantsShop: { shopAfterSheet = true })
             }
             .sheet(item: $reflecting, onDismiss: presentHatch) { item in ReflectionSheet(day: item.day) }
             .fullScreenCover(item: $hatching, onDismiss: presentHatch) { item in HatchView(petID: item.id) }
@@ -102,7 +111,14 @@ struct HomeView: View {
                 isDusk: sky != .day,
                 decorating: decorating,
                 placingKind: placingItem.flatMap(CampCatalog.item)?.kind,
-                onTapSlot: tapped,
+                showsRoutes: rewards.owns("string-lights"),
+                onTapItem: tappedItem,
+                onTapGround: tappedGround,
+                onTapRoute: tappedRoute,
+                onMoveItem: { item, point in
+                    justPlaced = nil
+                    rewards.place(item.id, at: .point(point))
+                },
                 scale: .immersive,
                 hasCompanion: wander.shownCompanion != nil
             ) {
@@ -225,13 +241,34 @@ struct HomeView: View {
 
     // MARK: Decorating
 
-    private func tapped(_ slot: CampSlot) {
+    /// A decoration tapped in decorate mode: its options (move or put away).
+    private func tappedItem(_ item: CatalogItem) {
+        justPlaced = nil
+        campTarget = .item(item.id)
+    }
+
+    /// The ground tapped: the item waiting to be moved goes there; otherwise
+    /// the options for that spot (what from storage could go there).
+    private func tappedGround(_ point: CampPoint) {
+        justPlaced = nil
+        if let item = placingItem, CampCatalog.item(item)?.kind != .strand {
+            if rewards.place(item, at: .point(point)) {
+                withAnimation { placingItem = nil }
+            }
+        } else if placingItem == nil {
+            campTarget = .ground(point)
+        }
+    }
+
+    /// A strand route tapped: the waiting strand hangs there; otherwise its options.
+    private func tappedRoute(_ routeID: String) {
+        justPlaced = nil
         if let item = placingItem {
-            if rewards.place(item, in: slot.id) {
+            if rewards.place(item, at: .route(routeID)) {
                 withAnimation { placingItem = nil }
             }
         } else {
-            slotSheet = slot
+            campTarget = .route(routeID)
         }
     }
 

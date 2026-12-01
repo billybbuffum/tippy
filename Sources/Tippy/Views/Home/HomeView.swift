@@ -141,7 +141,9 @@ struct HomeView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(todayLine)
                     .accessibilityIdentifier("today-status-label")
-                    .position(layout.point(CGPoint(x: wander.shownCompanion == nil ? 0.5 : 0.46, y: 0.40)))
+                    // Just above the pet's head, clear of string lights strung
+                    // across the pond.
+                    .position(layout.point(CGPoint(x: wander.shownCompanion == nil ? 0.5 : 0.46, y: 0.47)))
                 if let countdown {
                     // The identifier goes on the text itself: on the panel it
                     // would name a container with an empty label.

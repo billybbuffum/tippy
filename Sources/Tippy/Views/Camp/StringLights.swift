@@ -29,7 +29,7 @@ extension CampLayout {
     static func strand(for slotID: String) -> StrandRoute? {
         switch slotID {
         case "strand-pond":
-            return StrandRoute(from: CGPoint(x: 0.1, y: 0.3), to: CGPoint(x: 0.9, y: 0.3), sag: 0.13, postHeight: 0.14)
+            return StrandRoute(from: CGPoint(x: 0.1, y: 0.33), to: CGPoint(x: 0.9, y: 0.33), sag: 0.08, postHeight: 0.13)
         case "strand-back":
             return StrandRoute(from: CGPoint(x: 0.04, y: 0.08), to: CGPoint(x: 0.96, y: 0.08), sag: 0.07, postHeight: 0.13)
         default:
@@ -105,7 +105,7 @@ struct StringLightsStrand: View {
             }
 
             // The bulbs, hanging just under the wire.
-            let count = max(Int((span / 9).rounded()), 5)
+            let count = max(Int((span / 10).rounded()), 5)
             let night = isDusk
             for index in 0..<count {
                 let t = (CGFloat(index) + 0.5) / CGFloat(count)
@@ -120,16 +120,19 @@ struct StringLightsStrand: View {
                 }
                 if brightness > 0.2 {
                     let radius = (night ? 7.0 : 4.0) * px
-                    let glow = Path(ellipseIn: CGRect(x: tie.x - radius, y: tie.y + 2 * px - radius, width: radius * 2, height: radius * 2))
+                    let center = CGPoint(x: tie.x + px / 2, y: tie.y + 2.5 * px)
+                    let glow = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
                     context.fill(glow, with: .radialGradient(
-                        Gradient(colors: [color.opacity((night ? 0.55 : 0.22) * brightness), color.opacity(0)]),
-                        center: CGPoint(x: tie.x, y: tie.y + 2 * px), startRadius: 0, endRadius: radius
+                        Gradient(colors: [color.opacity((night ? 0.6 : 0.22) * brightness), color.opacity(0)]),
+                        center: center, startRadius: 0, endRadius: radius
                     ))
                 }
-                cell(CGPoint(x: tie.x - px, y: tie.y), 2, 1, PixelPalette.woodDark)
-                cell(CGPoint(x: tie.x - px, y: tie.y + px), 2, 2, color.opacity(0.35 + 0.65 * brightness))
+                // A cap, then a 3 × 3 bulb with a glint.
+                cell(CGPoint(x: tie.x - px, y: tie.y), 3, 1, PixelPalette.woodDark)
+                cell(CGPoint(x: tie.x - px, y: tie.y + px), 3, 3, color.opacity(0.35 + 0.65 * brightness))
+                cell(CGPoint(x: tie.x - px, y: tie.y + 3 * px), 3, 1, PixelPalette.plum.opacity(0.35))
                 if brightness > 0.6 {
-                    cell(CGPoint(x: tie.x - px, y: tie.y + px), 1, 1, Color.white.opacity(0.8))
+                    cell(CGPoint(x: tie.x - px, y: tie.y + px), 1, 1, Color.white.opacity(0.85))
                 }
             }
         }

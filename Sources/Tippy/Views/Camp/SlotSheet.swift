@@ -65,6 +65,9 @@ struct SlotSheet: View {
                                     .foregroundStyle(PixelPalette.plum.opacity(0.75))
                             }
                         }
+                        if current.kind == .strand {
+                            LightSettingsControls(itemID: current.id, isDusk: true)
+                        }
                     }
                     if offersPlacing && (current == nil || !options.isEmpty) {
                         PixelSection(title: current == nil ? "Place here" : "Swap with") {

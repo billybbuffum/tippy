@@ -53,6 +53,26 @@ final class CampScenarios: SmokeScenario {
         screen("along-the-back", element("camp-item-string-lights"))
     }
 
+    /// The string lights have modes: from the switch on their post, make them
+    /// warm white and flashing, then switch them off.
+    func testLightModes() {
+        launch(seed: .litCamp)
+        screen("lit-camp", element("camp-item-string-lights"))
+        XCTAssertEqual(element("camp-item-string-lights").value as? String, "On, rainbow, twinkle")
+        element("string-lights-switch").tap()
+        screen("light-settings", element("lights-sheet"))
+        element("lights-colors-warmWhite").tap()
+        element("lights-effect-flashing").tap()
+        pause()
+        screen("warm-and-flashing", element("lights-preview"))
+        XCTAssertEqual(element("lights-preview").value as? String, "On, warm white, flashing")
+        element("lights-power-off").tap()
+        pause()
+        element("lights-done-button").tap()
+        screen("lights-off", element("camp-item-string-lights"))
+        XCTAssertEqual(element("camp-item-string-lights").value as? String, "Off")
+    }
+
     /// The showpiece is out of reach with 120 coins; the starters aren't.
     func testShopNotEnough() {
         launch(seed: .coins)

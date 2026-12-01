@@ -213,3 +213,22 @@ in demo mode).
 - **Words:** the shop says "The string lights are yours!", and while placing them the dock says "Pick where to hang
   the string lights".
 - **Scenario:** `string-lights` buys them, strings them across the pond, then moves them along the back.
+
+## Addendum: light modes (1 December 2026)
+
+String lights have modes, saved per item with the camp (`LightSettings` in `RewardsLedger.lightSettings`, in backups
+too; a file without them shines the standard way, and an unknown mode falls back to its default):
+
+- **Power:** On, Off, or At dusk (lit only in the evening and at night).
+- **Colours:** Rainbow, Warm white, Cool white, Holiday (red, green, gold), Pastel, Ocean.
+- **Effect:** Steady, Twinkle (the slow wave they launched with), Flashing (all together), Chasing (a bright run
+  racing along), Glow (all breathing slowly). Under Reduce Motion and in demo mode they're steady whatever the effect.
+
+She changes them from a little **switch box on the strand's left post** (`string-lights-switch`; its lever is up and
+gold while they're lit), which opens the Lights sheet (`lights-sheet`): a live preview strand (`lights-preview`),
+then Power (`lights-power-<mode>`), Colours (`lights-colors-<colors>`) and Effect (`lights-effect-<effect>`). The same
+controls are in the strand's options in decorate mode. Every change applies at once, so the camp behind the sheet
+changes too. VoiceOver reads the strand as "Off" or "On, warm white, flashing". Only strands she owns have settings
+(`Problem.notLights`, `.notOwned`).
+
+Seed `lit-camp` (the furnished camp with string lights across the pond) and scenario `light-modes`.

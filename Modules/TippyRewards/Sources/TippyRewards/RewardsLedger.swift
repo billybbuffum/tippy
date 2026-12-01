@@ -33,6 +33,8 @@ public struct RewardsLedger: Hashable, Sendable {
         case wrongSlotKind
         /// Twelve decorations are out already: put one away first.
         case campFull
+        /// Only strands of lights have light settings.
+        case notLights
     }
 
     public private(set) var awards: [AwardKey: Award]
@@ -44,13 +46,16 @@ public struct RewardsLedger: Hashable, Sendable {
     public private(set) var grants: [AwardKey: String]
     /// Item ID to where it's placed.
     public private(set) var placements: [String: CampSpot]
+    /// Item ID to how its lights shine, for strands she has changed.
+    public private(set) var lightSettings: [String: LightSettings]
 
     public init(
         awards: [Award] = [],
         recaps: [WeeklyRecap] = [],
         purchases: [Purchase] = [],
         grants: [AwardKey: String] = [:],
-        placements: [String: CampSpot] = [:]
+        placements: [String: CampSpot] = [:],
+        lightSettings: [String: LightSettings] = [:]
     ) {
         // The first award for a key wins: it was recorded first.
         self.awards = Dictionary(awards.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
@@ -59,6 +64,7 @@ public struct RewardsLedger: Hashable, Sendable {
         self.purchases = purchases
         self.grants = grants.filter { CampCatalog.item($0.value) != nil }
         self.placements = [:]
+        self.lightSettings = [:]
         // Repair placements: a known, owned item where its kind may go (nudged
         // if it isn't quite), one strand per route, and no more than may be out.
         for itemID in placements.keys.sorted() {
@@ -69,6 +75,10 @@ public struct RewardsLedger: Hashable, Sendable {
                   let fixed = RewardsLedger.resolve(spot, for: item),
                   !(item.kind == .strand && self.placements.values.contains(fixed)) else { continue }
             self.placements[itemID] = fixed
+        }
+        // Light settings only for strands she owns.
+        for (itemID, settings) in lightSettings where CampCatalog.item(itemID)?.kind == .strand && owned.contains(itemID) {
+            self.lightSettings[itemID] = settings
         }
     }
 
@@ -182,6 +192,19 @@ public struct RewardsLedger: Hashable, Sendable {
         placements.first { $0.value == .route(routeID) }?.key
     }
 
+    /// How a strand of lights shines: what she chose, or the standard setting.
+    public func lights(for itemID: String) -> LightSettings {
+        lightSettings[itemID] ?? .standard
+    }
+
+    /// Changes how a strand of lights she owns shines.
+    public mutating func setLights(_ settings: LightSettings, for itemID: String) throws {
+        guard let item = CampCatalog.item(itemID) else { throw Problem.unknownItem }
+        guard item.kind == .strand else { throw Problem.notLights }
+        guard owns(itemID) else { throw Problem.notOwned }
+        lightSettings[itemID] = settings
+    }
+
     /// Owned items not placed anywhere, in catalog order.
     public func storedItems() -> [String] {
         CampCatalog.items.map(\.id).filter { owns($0) && placements[$0] == nil }
@@ -224,7 +247,12 @@ public struct RewardsLedger: Hashable, Sendable {
 
 extension RewardsLedger: Codable {
     enum CodingKeys: String, CodingKey {
-        case version, awards, recaps, purchases, grants, placements
+        case version, awards, recaps, purchases, grants, placements, lights
+    }
+
+    private struct LightsRecord: Codable {
+        let itemID: String
+        let settings: LightSettings
     }
 
     private struct GrantRecord: Codable {
@@ -270,12 +298,15 @@ extension RewardsLedger: Codable {
                 placements[record.itemID] = record.spot
             }
         }
+        // Light settings came later; a file without them shines the standard way.
+        let lights = try c.decodeIfPresent([LightsRecord].self, forKey: .lights) ?? []
         self.init(
             awards: awards,
             recaps: recaps,
             purchases: purchases,
             grants: Dictionary(grants.map { ($0.key, $0.itemID) }, uniquingKeysWith: { first, _ in first }),
-            placements: placements
+            placements: placements,
+            lightSettings: Dictionary(lights.map { ($0.itemID, $0.settings) }, uniquingKeysWith: { first, _ in first })
         )
     }
 
@@ -288,5 +319,6 @@ extension RewardsLedger: Codable {
         try c.encode(purchases, forKey: .purchases)
         try c.encode(grants.map { GrantRecord(key: $0.key, itemID: $0.value) }.sorted { $0.key < $1.key }, forKey: .grants)
         try c.encode(placements.map { PlacementRecord(itemID: $0.key, spot: $0.value) }.sorted { $0.itemID < $1.itemID }, forKey: .placements)
+        try c.encode(lightSettings.map { LightsRecord(itemID: $0.key, settings: $0.value) }.sorted { $0.itemID < $1.itemID }, forKey: .lights)
     }
 }

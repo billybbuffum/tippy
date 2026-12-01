@@ -99,6 +99,8 @@ struct PixelSegmented<Option: Hashable>: View {
     let options: [Option]
     @Binding var selection: Option
     let title: (Option) -> String
+    /// An accessibility identifier for each option's button, if wanted.
+    var identifier: ((Option) -> String)?
 
     var body: some View {
         HStack(spacing: 2 * PixelGrid.uiPoint) {
@@ -106,6 +108,7 @@ struct PixelSegmented<Option: Hashable>: View {
                 Button(title(option)) { selection = option }
                     .buttonStyle(.pixel(option == selection ? .chosen : .paper, size: 10))
                     .accessibilityAddTraits(option == selection ? .isSelected : [])
+                    .accessibilityIdentifier(identifier?(option) ?? "")
             }
         }
         .accessibilityElement(children: .contain)

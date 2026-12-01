@@ -306,6 +306,7 @@ Use these terms exactly in code, tests, UI copy and docs. If one changes, update
 | **Camp** *(Rewards)* | Home: the pond scene where the active pet lives and decorations are placed | `CampSceneView`, `CampLayout` |
 | **Catalog item**, **slot** *(Rewards)* | A decoration with a stable ID, price and kind (ground, water, light, strand); a spot in the camp of one kind | `CatalogItem`, `CampSlot`, `SlotKind`, `CampCatalog` |
 | **Strand route** *(Rewards)* | A spot that is a route between two posts (across the pond, along the back), where string lights hang | `SlotKind.strand`, `StrandRoute`, `StringLightsStrand` |
+| **Light settings** *(Rewards)* | How a strand of lights shines: power (on, off, at dusk), colours, effect; saved per item with the camp | `LightSettings`, `lights(for:)`, `setLights(_:for:)`, `LightsSheet` |
 | **Camp spot**, **keep-clear zone** *(Rewards)* | Where a decoration is: a point on the camp's 128-pixel grid, or a strand route; areas (the pets, the nest, the speech bubble) no decoration may cover, which a placement is nudged out of | `CampSpot`, `CampPoint`, `CampGeometry` |
 | **Coins** *(Rewards)* | Earned per check-in (5), with bonuses for drink-free days (+3) and weeks within the goal (+15); recorded once per fact, never revoked. The balance is earned minus spent | `RewardsLedger`, `balance`, `EarningRules` |
 | **Award** *(Rewards)* | Coins recorded once for one fact (a check-in, a drink-free day, a week within its goal, a pouch); never removed | `Award`, `AwardPolicy`, `record` |

@@ -36,6 +36,8 @@ class SmokeScenario: XCTestCase {
         case coins
         /// 60 coins; lantern, sprout, seashell and lily planter placed, the mushroom in storage.
         case furnishedCamp = "furnished-camp"
+        /// `furnished-camp` plus string lights across the pond.
+        case litCamp = "lit-camp"
         /// Onboarded, nothing logged, the starter egg in the nest (every
         /// other seed has hatched the pondling already).
         case eggReady = "egg-ready"

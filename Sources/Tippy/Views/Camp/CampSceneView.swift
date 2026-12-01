@@ -229,7 +229,9 @@ private struct PlacedDecoration: View {
     }
 
     private var moveGesture: some Gesture {
-        DragGesture(minimumDistance: 6)
+        // Measured on screen: the decoration follows the finger, so measuring in
+        // its own (moving) space would come out short and drop it partway.
+        DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .updating($drag) { value, state, _ in state = value.translation }
             .onEnded { value in
                 let x = point.fractionX + value.translation.width / width

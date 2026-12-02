@@ -34,7 +34,9 @@ final class AwardPolicyTests: XCTestCase {
     func testDrinksNeverChangeTheCoins() {
         let freeDay = Journal(drinkFreeDays: [today])
         let twoDrinks = Journal(entries: [drinks(1, on: today), drinks(1, on: today)])
-        let coins = { (journal: Journal) in AwardPolicy.eligibleAwards(journal: journal, today: today).reduce(0) { $0 + $1.coins } }
+        func coins(_ journal: Journal) -> Int {
+            AwardPolicy.eligibleAwards(journal: journal, today: today).reduce(0) { $0 + $1.coins }
+        }
         XCTAssertEqual(coins(freeDay), coins(twoDrinks))
         XCTAssertFalse(keys(AwardPolicy.eligibleAwards(journal: freeDay, today: today)).contains("drinkFree:2026-11-19"))
     }

@@ -1,0 +1,66 @@
+name: Retry
+
+# Re-runs a pull request's failed or cancelled CI when the repo owner
+# comments a line that starts with `/retry` on it. Only then; nothing here
+# retries by itself. It finds the latest Build and UI smoke runs for the
+# PR's head commit and re-runs their failed and cancelled jobs (the
+# rerun-failed-jobs API), then reacts to the comment: 🚀 if it re-ran
+# something, 😕 if there was nothing to re-run.
+#
+# Why: a macOS runner sometimes never arrives and the jobs are cancelled
+# unrun. The repo's own token can re-run them; the Claude session's token
+# can't (it has actions: read only), so a comment is how either of us asks.
+# GitHub reads issue_comment workflows from the default branch only.
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  actions: write         # re-run the jobs
+  pull-requests: write   # react to the comment
+
+concurrency:
+  group: retry-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    name: Re-run failed jobs
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.author_association == 'OWNER' &&
+      startsWith(github.event.comment.body, '/retry')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-run the latest Build and UI smoke runs' failed jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          COMMENT: ${{ github.event.comment.id }}
+        run: |
+          set -euo pipefail
+          sha=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
+          echo "PR #$PR head: $sha"
+          retried=0
+          for workflow in build.yml ui-smoke.yml; do
+            # The newest run that did something: a workflow can have a run per
+            # event (Build has push and pull_request), and the skipped one is
+            # often the newest.
+            run=$(gh api "repos/$REPO/actions/workflows/$workflow/runs?head_sha=$sha&per_page=20" \
+              --jq '[.workflow_runs[] | select(.conclusion != "skipped")][0] // empty
+                    | select(.status == "completed")
+                    | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
+                    | .id')
+            if [ -z "$run" ]; then
+              echo "$workflow: nothing to re-run (no finished, failed run for $sha)"
+              continue
+            fi
+            echo "$workflow: re-running failed jobs of run $run"
+            gh api -X POST "repos/$REPO/actions/runs/$run/rerun-failed-jobs"
+            retried=$((retried + 1))
+          done
+          reaction=$([ "$retried" -gt 0 ] && echo rocket || echo confused)
+          gh api "repos/$REPO/issues/comments/$COMMENT/reactions" -f content="$reaction" > /dev/null

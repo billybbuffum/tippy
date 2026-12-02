@@ -39,7 +39,10 @@ before changing code)**, and `docs/server-architecture.md` for the server rules.
   product name matching `product:` in xtool.yml).
 - `Modules/TippyModeration` builds and tests anywhere with Swift: `swift test --package-path Modules/TippyModeration`.
 - `scripts/check-architecture.py` checks the layering locally in a second; run it before pushing.
-- Work on a branch, open a pull request, and watch its checks.
+- Work on a branch, open a pull request, and watch its checks. If jobs were cancelled without running (no macOS
+  runner came) or failed for a reason outside the change, comment a line starting `/retry` on the PR: the Retry
+  workflow re-runs the failed and cancelled jobs of that head's latest Build and UI smoke runs. Only the repo
+  owner's comments count. Don't retry a real failure; fix it.
 
 ## When you add a feature or fix a bug
 

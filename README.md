@@ -57,6 +57,14 @@ the repository secrets below in place, the `sign` job fetches (or creates) a dev
 publishes the install page. Profiles are regenerated on every run, so a newly registered phone is included in
 the next build. `CFBundleVersion` is the run number, so each build installs over the last.
 
+### Re-running CI
+
+If a run's jobs were cancelled without running (GitHub sometimes never assigns a macOS runner) or failed
+for a reason outside the change, comment a line starting `/retry` on the pull request. The `Retry` workflow
+(`.github/workflows/retry.yml`) re-runs the failed and cancelled jobs of the latest Build and UI smoke runs for
+the PR's head commit and reacts 🚀 (or 😕 if there was nothing to re-run). Only the repo owner's comments
+count, and it never retries on its own.
+
 ### One-time setup
 
 It reuses the same paid Apple Developer account, certificate and API key as ChoreLock.

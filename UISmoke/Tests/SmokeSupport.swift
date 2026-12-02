@@ -38,6 +38,10 @@ class SmokeScenario: XCTestCase {
         case furnishedCamp = "furnished-camp"
         /// `furnished-camp` plus string lights across the pond.
         case litCamp = "lit-camp"
+        /// A willow sprout in the camp, one watering from a sapling, thirsty today.
+        case growingWillow = "growing-willow"
+        /// Two grown willows side by side, arched together.
+        case willowPair = "willow-pair"
         /// Onboarded, nothing logged, the starter egg in the nest (every
         /// other seed has hatched the pondling already).
         case eggReady = "egg-ready"

@@ -22,6 +22,8 @@ struct HomeView: View {
     @State private var campTarget: CampTarget?
     /// The string lights whose settings are open, from the switch on their post.
     @State private var lightsFor: LightsItem?
+    /// A short note after watering: how it's growing (spec 10).
+    @State private var careNote: String?
     /// A decoration just placed for her from the shop, for the dock's hint.
     @State private var justPlaced: String?
     @State private var shopAfterSheet = false
@@ -123,6 +125,8 @@ struct HomeView: View {
                     rewards.place(item.id, at: .point(point))
                 },
                 onTapLights: { lightsFor = LightsItem(id: $0.id) },
+                today: model.today,
+                onWater: water,
                 scale: .immersive,
                 hasCompanion: wander.shownCompanion != nil
             ) {
@@ -202,6 +206,24 @@ struct HomeView: View {
     /// One-time notices, in the spec's order, as parchment panels under the HUD.
     @ViewBuilder
     private var notices: some View {
+        if let careNote {
+            HStack(spacing: 3 * PixelGrid.uiPoint) {
+                PixelIcon.leaf
+                Text(careNote)
+                    .pixelFont(.body, 10)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(PixelPalette.plum)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .pixelPanel(.paper)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("care-note")
+            .transition(.opacity)
+            .task(id: careNote) {
+                try? await Task.sleep(for: .seconds(UISmokeMode.isActive ? 8 : 4))
+                withAnimation { self.careNote = nil }
+            }
+        }
         if let find = wander.unannouncedFinds.first {
             FindCard(landmark: find, petName: wander.shownPet?.name ?? model.settings.petName) {
                 withAnimation { wander.announceFind(find.id) }
@@ -244,6 +266,28 @@ struct HomeView: View {
     }
 
     // MARK: Decorating
+
+    /// Waters a growing decoration, and says how it's coming along.
+    private func water(_ item: CatalogItem) {
+        guard let result = rewards.water(item.id, on: model.today) else { return }
+        let name = item.name.lowercased()
+        let note: String
+        if result.after > result.before {
+            if result.after == .full {
+                note = rewards.willowArches.contains(where: { $0.left == item.id || $0.right == item.id })
+                    ? "The \(name) is fully grown, and it's arched with the willow beside it!"
+                    : "The \(name) is fully grown! Grow another close beside it and they'll arch together."
+            } else {
+                note = "The \(name) grew into a \(result.after.name.lowercased())!"
+            }
+        } else if let left = rewards.growth(of: item.id).wateringsToNextStage {
+            note = "Watered! \(left == 1 ? "1 more day" : "\(left) more days") of water until it grows."
+        } else {
+            note = "Watered!"
+        }
+        withAnimation { careNote = note }
+        AccessibilityNotification.Announcement(note).post()
+    }
 
     /// A decoration tapped in decorate mode: its options (move or put away).
     private func tappedItem(_ item: CatalogItem) {

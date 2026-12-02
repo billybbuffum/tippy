@@ -68,7 +68,12 @@ public enum CampCatalog {
         item("reed-cluster", "Reed cluster", 50, .water),
         item("bench", "Log bench", 60, .ground),
         item("string-lights", "String lights", 90, .strand),
-        item("willow-arch", "Willow arch", 150, .ground),
+        // Willows: bought as seeds and grown with daily water; up to three, and
+        // two grown side by side arch together (spec 10). The first keeps the
+        // old arch's ID, so earlier purchases stay valid.
+        item("willow-arch", "Willow", 150, .ground),
+        item("willow-2", "Willow", 150, .ground),
+        item("willow-3", "Willow", 150, .ground),
         item("firefly-jar", "Firefly jar", 0, .light, inShop: false),
         // Side-path finds on the Wander (spec 07), never sold.
         item("pebble-cairn", "Pebble cairn", 0, .ground, inShop: false),
@@ -82,6 +87,20 @@ public enum CampCatalog {
     public static func route(_ id: String) -> CampSlot? { routes.first { $0.id == id } }
 
     public static var shopItems: [CatalogItem] { items.filter(\.inShop) }
+
+    /// Items sold as copies of one thing (the willows), in buying order. The
+    /// ledger keeps one of each ID, so a second willow is simply the next ID.
+    public static let groups: [[String]] = [["willow-arch", "willow-2", "willow-3"]]
+
+    /// The group an item belongs to, or just the item.
+    public static func group(of itemID: String) -> [String] {
+        groups.first { $0.contains(itemID) } ?? [itemID]
+    }
+
+    /// One shop card per thing for sale: a group shows as its first item.
+    public static var shopCards: [CatalogItem] {
+        shopItems.filter { group(of: $0.id).first == $0.id }
+    }
 
     private static func item(_ id: String, _ name: String, _ price: Int, _ kind: SlotKind, inShop: Bool = true) -> CatalogItem {
         CatalogItem(id: id, name: name, price: price, kind: kind, spritePath: "Camp/\(id)", inShop: inShop)

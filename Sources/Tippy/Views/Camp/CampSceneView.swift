@@ -1,5 +1,6 @@
 import SwiftUI
 import TippyRewards
+import TippyModeration
 
 /// The pond camp: the background, her decorations wherever she put them, the
 /// pet at its spot (with a companion beside it) and the nest, all drawn back to
@@ -21,6 +22,10 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
     let onMoveItem: (CatalogItem, CampPoint) -> Void
     /// The switch on a strand's post was tapped: open its light settings.
     var onTapLights: (CatalogItem) -> Void = { _ in }
+    /// Today, for whether a growing decoration is thirsty (spec 10).
+    var today: LocalDate?
+    /// The watering can over a thirsty plant was tapped.
+    var onWater: (CatalogItem) -> Void = { _ in }
     var scale: CampLayout.Scale = .framed
     /// Whether a second pet is out (spec 08): the lead steps aside for it.
     var hasCompanion = false
@@ -46,6 +51,7 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                 ForEach(placed.filter { CampLayout.depth(for: $0.spot) < lead.y }) { entry in
                     decoration(entry.item, at: entry.spot, width)
                 }
+                ForEach(arches.filter { $0.depth < lead.y }) { arch in archView(arch, width) }
                 nest()
                     .frame(width: scale.nest * width, height: scale.nest * width)
                     .position(x: CampLayout.nest.x * width, y: CampLayout.nest.y * width)
@@ -60,6 +66,7 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                 ForEach(placed.filter { CampLayout.depth(for: $0.spot) >= lead.y }) { entry in
                     decoration(entry.item, at: entry.spot, width)
                 }
+                ForEach(arches.filter { $0.depth >= lead.y }) { arch in archView(arch, width) }
                 if decorating && (showsRoutes || placingKind == .strand) {
                     ForEach(CampCatalog.routes) { route in routeTarget(route.id, width) }
                 }
@@ -87,6 +94,39 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
             .frame(width: width, height: width)
             .accessibilityHidden(true)
         }
+    }
+
+    /// Grown willows arched together (spec 10), with where they stand.
+    private struct Arch: Identifiable {
+        let left: CatalogItem
+        let right: CatalogItem
+        let leftPoint: CampPoint
+        let rightPoint: CampPoint
+        var id: String { "\(left.id)-\(right.id)" }
+        /// Drawn at the nearer tree's depth.
+        var depth: CGFloat { max(leftPoint.fractionY, rightPoint.fractionY) }
+    }
+
+    private var arches: [Arch] {
+        rewards.willowArches.compactMap { arch in
+            guard let left = CampCatalog.item(arch.left), let right = CampCatalog.item(arch.right),
+                  case .point(let leftPoint) = rewards.spot(of: arch.left),
+                  case .point(let rightPoint) = rewards.spot(of: arch.right) else { return nil }
+            return Arch(left: left, right: right, leftPoint: leftPoint, rightPoint: rightPoint)
+        }
+    }
+
+    private func archView(_ arch: Arch, _ width: CGFloat) -> some View {
+        WillowArchCanopy(
+            left: CGPoint(x: arch.leftPoint.fractionX * width, y: arch.leftPoint.fractionY * width),
+            right: CGPoint(x: arch.rightPoint.fractionX * width, y: arch.rightPoint.fractionY * width),
+            treeSize: scale.size(for: arch.left.id) * width
+        )
+        .frame(width: width, height: width)
+        .position(x: width / 2, y: width / 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Willow arch")
+        .accessibilityIdentifier("camp-arch-\(arch.id)")
     }
 
     /// A placed decoration, for the scene's lists.
@@ -133,16 +173,25 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                 }
             }
         case .point(let point):
+            let growth: PlantGrowth? = CampCatalog.grows(item.id) ? rewards.growth(of: item.id) : nil
             PlacedDecoration(
                 item: item,
                 point: point,
-                size: scale.size(for: item.id) * width,
+                size: scale.size(for: item.id) * width * (growth?.stage.sizeFactor ?? 1),
                 width: width,
                 decorating: decorating && placingKind == nil,
                 animates: MotionAllowed(reduceMotion: reduceMotion).value,
+                growth: growth,
                 onTap: { onTapItem(item) },
                 onMove: { onMoveItem(item, $0) }
             )
+            if let growth, !decorating, let today, growth.isThirsty(on: today) {
+                let size = scale.size(for: item.id) * width * growth.stage.sizeFactor
+                WateringCanButton { onWater(item) }
+                    .accessibilityLabel("Water the \(item.name.lowercased())")
+                    .accessibilityIdentifier("water-\(item.id)-button")
+                    .position(x: point.fractionX * width + size * 0.35, y: point.fractionY * width - size * 0.45 - 10)
+            }
         }
     }
 
@@ -199,6 +248,8 @@ private struct PlacedDecoration: View {
     let width: CGFloat
     let decorating: Bool
     let animates: Bool
+    /// For a growing decoration: how far it has come.
+    var growth: PlantGrowth?
     let onTap: () -> Void
     let onMove: (CampPoint) -> Void
 
@@ -213,8 +264,13 @@ private struct PlacedDecoration: View {
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.9), style: StrokeStyle(lineWidth: 2, dash: [5, 4])))
                     .frame(width: size * 0.8, height: size * 0.8)
             }
-            DecorationSprite(item: item, animates: animates && !decorating)
-                .frame(width: size, height: size)
+            if let growth {
+                GrowingPlant(item: item, stage: growth.stage, animates: animates && !decorating)
+                    .frame(width: size, height: size)
+            } else {
+                DecorationSprite(item: item, animates: animates && !decorating)
+                    .frame(width: size, height: size)
+            }
         }
         .scaleEffect(drag == .zero ? 1 : 1.12)
         .contentShape(Circle().scale(0.8))
@@ -223,6 +279,7 @@ private struct PlacedDecoration: View {
         .allowsHitTesting(decorating)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.name)
+        .accessibilityValue(growthDescription)
         .accessibilityHint(decorating ? "Drag to move it, or tap for options" : "")
         .accessibilityAddTraits(decorating ? .isButton : [])
         .accessibilityActions {
@@ -235,6 +292,13 @@ private struct PlacedDecoration: View {
         }
         .accessibilityIdentifier("camp-item-\(item.id)")
         .position(x: center.x + drag.width, y: center.y + drag.height)
+    }
+
+    /// "Sapling, 3 waterings to the next stage", "Willow arch".
+    private var growthDescription: String {
+        guard let growth else { return "" }
+        guard let left = growth.wateringsToNextStage else { return growth.stage.name }
+        return "\(growth.stage.name), \(left == 1 ? "1 watering" : "\(left) waterings") to the next stage"
     }
 
     private var moveGesture: some Gesture {

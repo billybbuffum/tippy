@@ -138,6 +138,33 @@ final class RewardsModel {
         if let added { noteEarned(added.coins) }
     }
 
+    /// Grown willows arched together (spec 10).
+    var willowArches: [WillowArch] { ledger.willowArches }
+
+    /// For a shop card selling copies (the willows): the next one to buy, or
+    /// nil once she has them all; for any other item, itself if not owned.
+    func nextToBuy(inGroupOf item: CatalogItem) -> CatalogItem? {
+        CampCatalog.group(of: item.id).first { !ledger.owns($0) }.flatMap(CampCatalog.item)
+    }
+
+    /// How many of a card's copies she has.
+    func ownedCount(inGroupOf item: CatalogItem) -> Int {
+        CampCatalog.group(of: item.id).filter { ledger.owns($0) }.count
+    }
+
+    /// How far a growing decoration has come.
+    func growth(of itemID: String) -> PlantGrowth { ledger.growth(of: itemID) }
+
+    /// Waters a growing decoration (once a day). Returns its stage before and
+    /// after, so the caller can celebrate a new stage; nil if it was refused.
+    @discardableResult
+    func water(_ itemID: String, on day: LocalDate) -> (before: GrowthStage, after: GrowthStage)? {
+        let before = ledger.growth(of: itemID).stage
+        var after = before
+        guard mutate({ after = try $0.water(itemID, on: day) }) else { return nil }
+        return (before, after)
+    }
+
     /// How a strand of lights shines.
     func lights(for itemID: String) -> LightSettings { ledger.lights(for: itemID) }
 
@@ -219,6 +246,10 @@ extension RewardsLedger.Problem {
         case .wrongSlotKind: return "That decoration doesn't fit there."
         case .campFull: return "Twelve decorations are out already. Put one away to make room."
         case .notLights: return "Only string lights have light settings."
+        case .doesNotGrow: return "That decoration doesn't need water."
+        case .notPlaced: return "Put it out in the camp to water it."
+        case .alreadyWatered: return "It's had its water for today."
+        case .fullyGrown: return "It's fully grown."
         }
     }
 }

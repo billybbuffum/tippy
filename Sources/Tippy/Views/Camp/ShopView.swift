@@ -34,8 +34,9 @@ struct ShopView: View {
                         bought(item)
                     }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 4 * u)], spacing: 4 * u) {
-                        ForEach(CampCatalog.shopItems) { item in
-                            ShopItemCard(item: item) { confirming = item }
+                        ForEach(CampCatalog.shopCards) { item in
+                            // A card selling copies (the willows) buys the next one.
+                            ShopItemCard(item: item) { confirming = rewards.nextToBuy(inGroupOf: item) ?? item }
                         }
                     }
                 }
@@ -130,6 +131,15 @@ struct ShopItemCard: View {
                 .pixelFont(.body, 11)
                 .multilineTextAlignment(.center)
                 .lineLimit(2, reservesSpace: true)
+            if CampCatalog.grows(item.id) {
+                // It starts as a seed, and two grown side by side arch (spec 10).
+                Text("Grows from a seed with daily water. Two side by side grow into an arch.")
+                    .pixelFont(.body, 8)
+                    .foregroundStyle(PixelPalette.leafDark)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("shop-grows-\(item.id)-label")
+            }
             HStack(spacing: 2 * u) {
                 PixelIcon.coin
                 Text("\(item.price)")
@@ -137,6 +147,12 @@ struct ShopItemCard: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.price.coinsText)
+            if copies > 1 {
+                Text("You have \(ownedCopies) of \(copies)")
+                    .pixelFont(.body, 8)
+                    .foregroundStyle(PixelPalette.plum.opacity(0.75))
+                    .accessibilityIdentifier("shop-owned-\(item.id)-label")
+            }
             Button(buttonTitle, action: buy)
                 .buttonStyle(.pixel(owned ? .paper : .teal, size: 10))
                 .disabled(owned || !affordable)
@@ -148,11 +164,16 @@ struct ShopItemCard: View {
         .accessibilityIdentifier("shop-item-\(item.id)")
     }
 
-    private var owned: Bool { rewards.owns(item.id) }
+    /// How many copies the card sells (three willows), and how many she has.
+    private var copies: Int { CampCatalog.group(of: item.id).count }
+    private var ownedCopies: Int { rewards.ownedCount(inGroupOf: item) }
+    /// Owned means she has every copy.
+    private var owned: Bool { rewards.nextToBuy(inGroupOf: item) == nil }
     private var affordable: Bool { rewards.canAfford(item) }
 
     private var buttonTitle: String {
-        if owned { return "Owned" }
-        return affordable ? "Buy" : "Not enough coins"
+        if owned { return copies > 1 ? "All \(copies) owned" : "Owned" }
+        if !affordable { return "Not enough coins" }
+        return ownedCopies > 0 ? "Buy another" : "Buy"
     }
 }

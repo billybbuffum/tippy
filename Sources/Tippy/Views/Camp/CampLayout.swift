@@ -34,8 +34,8 @@ enum CampLayout {
         routeID == "strand-back" ? CGPoint(x: 0.50, y: 0.05) : CGPoint(x: 0.50, y: 0.27)
     }
 
-    /// A decoration's drawn size; the willow arch is the one showpiece drawn larger.
-    static func size(for itemID: String) -> CGFloat { itemID == "willow-arch" ? 0.26 : 0.16 }
+    /// A decoration's drawn size; a willow is the one showpiece drawn larger.
+    static func size(for itemID: String) -> CGFloat { CampCatalog.grows(itemID) ? 0.26 : 0.16 }
 
     /// How big things are drawn relative to the pond square.
     struct Scale: Equatable {
@@ -46,14 +46,14 @@ enum CampLayout {
         var slotTarget: CGFloat
         var companion: CGFloat
 
-        func size(for itemID: String) -> CGFloat { itemID == "willow-arch" ? showpiece : item }
+        func size(for itemID: String) -> CGFloat { CampCatalog.grows(itemID) ? showpiece : item }
 
         /// The camp as a framed window (before spec 06).
         static let framed = Scale(item: 0.16, showpiece: 0.26, pet: CampLayout.petSize, nest: CampLayout.nestSize, slotTarget: CampLayout.slotTargetSize, companion: 0.26)
         /// The camp as the full-screen world (spec 06): sprites on the world grid,
         /// decorations at 40 of the pond's 128 art pixels, the pet at 64 and a
         /// companion at 48.
-        static let immersive = Scale(item: 40 / 128, showpiece: 56 / 128, pet: 64 / 128, nest: 40 / 128, slotTarget: 0.22, companion: 48 / 128)
+        static let immersive = Scale(item: 40 / 128, showpiece: 48 / 128, pet: 64 / 128, nest: 40 / 128, slotTarget: 0.22, companion: 48 / 128)
     }
 
     /// The quiet loop a decoration plays when motion is allowed (Assets/Sprites/README.md).
@@ -91,7 +91,10 @@ struct DecorationSprite: View {
     var animates = false
 
     var body: some View {
-        if animates, let animation = CampLayout.animation(for: item.id), !SpriteLibrary.frames(of: animation).isEmpty {
+        if CampCatalog.grows(item.id) {
+            // A willow's picture is the full-grown tree (spec 10).
+            GrowingPlant(item: item, stage: .full)
+        } else if animates, let animation = CampLayout.animation(for: item.id), !SpriteLibrary.frames(of: animation).isEmpty {
             AnimatedSprite(animation: animation)
         } else if SpriteLibrary.image(item.spritePath) != nil {
             SpriteImage(path: item.spritePath)

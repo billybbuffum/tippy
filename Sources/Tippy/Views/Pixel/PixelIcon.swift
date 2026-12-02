@@ -43,5 +43,6 @@ struct PixelIcon: View {
     static let plus = PixelIcon(rows: ["..o..", "..o..", "ooooo", "..o..", "..o.."])
     static let minus = PixelIcon(rows: [".....", ".....", "ooooo", ".....", "....."])
     static let drop = PixelIcon(rows: ["...o...", "..oto..", ".ottto.", "ottttto", "otwttto", ".ottto.", "..ooo.."])
+    static let wateringCan = PixelIcon(rows: ["........", ".oo....o", "otto..ot", "ottoooto", "ottttto.", "otttto..", ".oooo...", "........"])
     static let sparkle = PixelIcon(rows: ["...y...", "..yfy..", "yyffyyy", "..yfy..", "...y..."])
 }

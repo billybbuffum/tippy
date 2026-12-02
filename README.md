@@ -126,6 +126,8 @@ Demo mode is the `-ui-smoke` launch argument, honoured only on the simulator (`S
 | `coins` | `default` plus 120 coins (synthetic awards) |
 | `furnished-camp` | 60 coins; lantern, sprout, seashell and lily planter placed in the camp, the mushroom in storage |
 | `lit-camp` | `furnished-camp` plus string lights strung across the pond, shining the standard way |
+| `growing-willow` | a willow planted in the camp, watered on four days (a sprout, one watering from a sapling), thirsty today |
+| `willow-pair` | two fully grown willows side by side behind the pond, arched together |
 | `egg-ready` | set up, nothing logged, no Wander saved yet: the starter egg is in the nest |
 | `wander-mid` | Nov 11–18 logged with one reflection: 9 steps on the Wander, the pondling out, the moth egg nested one check-in from hatching |
 | `two-pets` | `wander-mid` with the moth hatched (named Dot), the pondling out, the nest empty |

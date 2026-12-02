@@ -60,7 +60,7 @@ struct HistoryView: View {
                             Button {
                                 editing = entry
                             } label: {
-                                EntryRow(entry: entry)
+                                EntryRow(entry: entry, enjoyed: model.journal.note(for: entry.id)?.answer)
                             }
                             .accessibilityIdentifier("history-entry-row")
                             .listRowBackground(Color.clear)
@@ -121,6 +121,8 @@ struct HistoryView: View {
 
 struct EntryRow: View {
     let entry: DrinkEntry
+    /// What she enjoyed about it, if she said (spec 11).
+    var enjoyed: String?
 
     var body: some View {
         HStack {
@@ -133,6 +135,16 @@ struct EntryRow: View {
                 Text("\(entry.amount, specifier: entry.unit == .fluidOunce ? "%.1f" : "%.0f") \(entry.unit.shortName) · \(entry.abvPercent, specifier: "%.1f")%\(entry.standardDrinksOverride == nil ? "" : " · counted by hand")")
                     .pixelFont(.body, 9)
                     .foregroundStyle(PixelPalette.plum.opacity(0.7))
+                if let enjoyed {
+                    HStack(alignment: .top, spacing: 4) {
+                        PixelIcon.leaf
+                        Text("Enjoyed: \(enjoyed)")
+                            .pixelFont(.body, 9)
+                            .foregroundStyle(PixelPalette.leafDark)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("history-enjoyed-label")
+                    }
+                }
             }
             Spacer()
             Text(entry.standardDrinks.drinksText)

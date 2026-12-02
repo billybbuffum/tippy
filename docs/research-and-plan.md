@@ -51,9 +51,10 @@ after the first weekly recap, as a side story.
   arrives. She chooses which pet is out in the camp. The active pet shows the mood poses; the others idle around the pond.
 - Pets grow with friendship hearts earned while they're out (later release).
 
-**Mood** reacts gently to how the week is going: thriving or happy when on pace, "okay" a bit over, a sleepy
-"concerned" further over, and "waiting" when today isn't logged after the reminder time. Weekly numbers are
-written neutrally, separately from the pet.
+**Mood** never reacts to drinks (spec 11): the pet is happy to see her, thrives when she takes a mindful moment
+(a reflection, or saying what she enjoyed about a drink), and is "waiting" when today isn't logged after the
+reminder time. Never shame drinking; only encourage mindful drinking. Weekly numbers are written neutrally,
+separately from the pet.
 
 **No-guilt rules:**
 - Missed days, going over the goal and later edits never take away coins, steps, eggs, pets or decorations.
@@ -166,7 +167,7 @@ five camp props and four drinks. Still to make (original art; Reduce Motion gets
 - **Camp:** the pond background, with placement spots marked, plus about 7 more decorations to reach 12.
 - **Wander:** a background or tileset for each of the six areas, path markers, landmark icons, and a nest.
 - **Pets:** eggs patterned for each species, a hatching animation, and mood poses for the alternate pets (they
-  have happy and thriving now; okay, concerned and waiting are still to come).
+  have happy and thriving now; waiting is still to come. No sad or sleepy poses for drinks: spec 11).
 - **The fox visitor:** a dusk pose and a short dialogue bubble.
 
 ## Verification and release gates

@@ -68,14 +68,16 @@ public enum StepPolicy {
     /// missed day counts but old history can't be farmed.
     public static let backFillDays = 7
 
-    /// One `checkIn:<d>` per logged day and one `reflection:<d>` per
-    /// reflected day, for days from `today - 7` to `today`, in order.
+    /// One `checkIn:<d>` per logged day and one `reflection:<d>` per day
+    /// she took a mindful moment (the day's reflection, or saying what she
+    /// enjoyed about a drink; spec 11), for days from `today - 7` to
+    /// `today`, in order.
     public static func eligibleSteps(journal: Journal, today: LocalDate) -> [StepKey] {
         var keys: [StepKey] = []
         for offset in stride(from: -backFillDays, through: 0, by: 1) {
             let day = today.adding(days: offset)
             if journal.isCheckedIn(day) { keys.append(StepKey(.checkIn, day)) }
-            if journal.reflection(on: day) != nil { keys.append(StepKey(.reflection, day)) }
+            if journal.tookMindfulMoment(on: day) { keys.append(StepKey(.reflection, day)) }
         }
         return keys
     }

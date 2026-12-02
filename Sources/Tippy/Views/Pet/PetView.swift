@@ -113,20 +113,11 @@ struct DrawnPet: View {
 
     @ViewBuilder
     private func eyes(_ s: CGFloat) -> some View {
-        switch mood {
-        case .concerned:
-            HStack(spacing: s * 0.14) {
-                Capsule().fill(ink).frame(width: s * 0.07, height: s * 0.018)
-                Capsule().fill(ink).frame(width: s * 0.07, height: s * 0.018)
-            }
-            .offset(y: s * 0.04)
-        default:
-            HStack(spacing: s * 0.13) {
-                eye(s)
-                eye(s)
-            }
-            .offset(y: mood == .waiting ? 0 : s * 0.02)
+        HStack(spacing: s * 0.13) {
+            eye(s)
+            eye(s)
         }
+        .offset(y: mood == .waiting ? 0 : s * 0.02)
     }
 
     private func eye(_ s: CGFloat) -> some View {
@@ -145,10 +136,6 @@ struct DrawnPet: View {
             Smile(curve: 1).stroke(ink, style: line).frame(width: s * 0.14, height: s * 0.06).offset(y: s * 0.15)
         case .happy:
             Smile(curve: 0.7).stroke(ink, style: line).frame(width: s * 0.11, height: s * 0.05).offset(y: s * 0.15)
-        case .okay:
-            Capsule().fill(ink).frame(width: s * 0.08, height: s * 0.016).offset(y: s * 0.16)
-        case .concerned:
-            Smile(curve: -0.5).stroke(ink, style: line).frame(width: s * 0.08, height: s * 0.04).offset(y: s * 0.16)
         case .waiting:
             Circle().stroke(ink, lineWidth: s * 0.014).frame(width: s * 0.04, height: s * 0.04).offset(y: s * 0.16)
         }
@@ -160,13 +147,10 @@ struct DrawnPet: View {
         case .thriving:
             Image(systemName: "sparkles").font(.system(size: s * 0.12)).foregroundStyle(.yellow)
                 .offset(x: s * 0.33, y: -s * 0.28)
-        case .concerned:
-            Image(systemName: "moon.zzz.fill").font(.system(size: s * 0.11)).foregroundStyle(.indigo)
-                .offset(x: s * 0.33, y: -s * 0.28)
         case .waiting:
             Image(systemName: "questionmark.bubble.fill").font(.system(size: s * 0.12)).foregroundStyle(.gray)
                 .offset(x: s * 0.33, y: -s * 0.28)
-        case .happy, .okay:
+        case .happy:
             EmptyView()
         }
     }

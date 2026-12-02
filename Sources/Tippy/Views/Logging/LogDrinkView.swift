@@ -3,8 +3,8 @@ import TippyModeration
 
 /// Log a drink, or edit one. Pick a kind (which fills in a typical size and
 /// strength), adjust, choose the day, and optionally count it differently.
-/// After a new drink is saved, the day's reflection prompt follows in the
-/// same sheet, unless the day already has one.
+/// After a new drink is saved, a mindful moment follows in the same sheet
+/// (spec 11): what is she enjoying about it? Never a judgement on the drink.
 struct LogDrinkView: View {
     @Environment(JournalModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -15,7 +15,8 @@ struct LogDrinkView: View {
     @State private var draft: DrinkDraft
     @State private var date: Date?
     @State private var countsDifferently: Bool
-    @State private var reflectingOn: LocalDate?
+    /// The drink just logged, for its mindful moment.
+    @State private var savouring: DrinkEntry?
     @State private var deletingLast: DrinkEntry?
 
     init(editing: DrinkEntry? = nil) {
@@ -26,8 +27,8 @@ struct LogDrinkView: View {
     }
 
     var body: some View {
-        if let day = reflectingOn {
-            ReflectionView(day: day) { dismiss() }
+        if let entry = savouring {
+            DrinkMomentView(entry: entry, moment: .justLogged) { dismiss() }
         } else {
             form
         }
@@ -192,11 +193,7 @@ struct LogDrinkView: View {
             if model.update(editing, with: draft, on: day) { dismiss() }
             return
         }
-        guard model.log(draft, on: day) else { return }
-        if model.journal.reflection(on: day) == nil {
-            withAnimation { reflectingOn = day }
-        } else {
-            dismiss()
-        }
+        guard let entry = model.log(draft, on: day) else { return }
+        withAnimation { savouring = entry }
     }
 }

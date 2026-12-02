@@ -58,7 +58,7 @@ The alternates have `happy` and `thriving`. Add the rest so every pet reacts gen
 
 | Files | Notes |
 |---|---|
-| `Pet/moth-okay.png`, `Pet/moth-concerned.png`, `Pet/moth-waiting.png` | `concerned` is sleepy/cozy, never sad (like the pondling's). `waiting` looks curious. |
+| `Pet/moth-waiting.png` | `waiting` looks curious. (The `okay` and `concerned` poses are no longer used: spec 11.) |
 | same three for `turtle`, `seal`, `fox` | |
 | `Animations/moth-idle.png`, `turtle-idle.png`, `seal-idle.png`, `fox-idle.png` | 4 × 128 breathing loops matching `pet-idle` timing (480, 160, 250, 160 ms). |
 

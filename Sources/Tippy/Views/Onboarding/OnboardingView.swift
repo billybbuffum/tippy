@@ -43,7 +43,7 @@ struct OnboardingView: View {
     private var question: some View {
         switch step {
         case 0:
-            Text("Hi! I'm still in my egg, but I'll hatch soon and keep you company while you cut back. What would you like to call me?")
+            Text("Hi! I'm still in my egg, but I'll hatch soon and keep you company while you drink mindfully. What would you like to call me?")
             TextField(ModerationSettings.defaultPetName, text: $name)
                 .textFieldStyle(.roundedBorder)
                 .submitLabel(.next)
@@ -62,7 +62,7 @@ struct OnboardingView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         case 2:
-            Text("What weekly limit would you like to aim for? You can change it any time.")
+            Text("What weekly goal would you like to aim for? You can change it any time.")
             Stepper(value: $goal, in: 0...70, step: 1) {
                 Text("\(Int(goal)) drinks a week").font(.headline)
             }

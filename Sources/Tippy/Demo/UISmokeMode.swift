@@ -74,6 +74,13 @@ enum UISmokeMode {
         /// 15 steps with Heron's Inlet passed: the pet at step 15, the side
         /// path open to explore from the map.
         case forkPassed = "fork-passed"
+        /// A full week so far (3 beers Monday, Tuesday and Wednesday) and one
+        /// beer tonight: past the week's pace, which once sent the pet to bed
+        /// (spec 11). The reminder already offered.
+        case eveningDrink = "evening-drink"
+        /// A glass of wine last night that she asked to be asked about in the
+        /// morning; today not logged yet (spec 11). The reminder already offered.
+        case morningQuestion = "morning-question"
     }
 
     /// The seed this launch asked for; `default` when none was named. An
@@ -140,6 +147,21 @@ enum UISmokeMode {
             return nil
         case .default, .coins, .furnishedCamp, .litCamp, .growingWillow, .willowPair:
             journal = Journal(settings: settings)
+        case .eveningDrink:
+            settings.reminderOffered = true
+            let monday = today.adding(days: -3)
+            var entries = (0..<3).flatMap { offset in (0..<3).map { beer(on: monday.adding(days: offset), number: $0) } }
+            entries.append(beer(on: today, number: 0))
+            journal = Journal(settings: settings, entries: entries)
+        case .morningQuestion:
+            settings.reminderOffered = true
+            let yesterday = today.adding(days: -1)
+            let wine = DrinkEntry(
+                day: yesterday, loggedAt: yesterday.startDate(in: calendar).addingTimeInterval(21 * 3600),
+                kind: .wine, amount: 5, unit: .fluidOunce, abvPercent: 12
+            )
+            journal = Journal(settings: settings, entries: [wine])
+            try? journal.askInTheMorning(about: wine.id, today: yesterday)
         case .midWeek:
             let monday = today.adding(days: -3)
             let wednesday = monday.adding(days: 2)
@@ -228,7 +250,7 @@ enum UISmokeMode {
     /// The rewards ledger a seed starts with; nil (nothing saved) for most.
     static func ledger(for seed: Seed) -> RewardsLedger? {
         switch seed {
-        case .default, .onboarding, .midWeek, .oneDrink, .eggReady:
+        case .default, .onboarding, .midWeek, .oneDrink, .eggReady, .eveningDrink, .morningQuestion:
             return nil
         case .wanderMid, .twoPets, .foxVisit, .atFork, .forkPassed:
             // This is an established journal, so last week's recap was seen.
@@ -321,7 +343,7 @@ enum UISmokeMode {
         switch seed {
         case .onboarding, .eggReady:
             return nil
-        case .default, .midWeek, .oneDrink, .lastWeekDone, .coins, .furnishedCamp, .litCamp, .growingWillow, .willowPair:
+        case .default, .midWeek, .oneDrink, .lastWeekDone, .coins, .furnishedCamp, .litCamp, .growingWillow, .willowPair, .eveningDrink, .morningQuestion:
             let pondling = Pet(
                 id: WanderState.starterEggID,
                 speciesID: Species.pondling.id,

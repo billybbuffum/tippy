@@ -17,6 +17,7 @@ smoke-test checklist in `CLAUDE.md` apply to every spec.
 | [08 A companion pet in the camp](./08-companion-pet.md) | A second pet out beside the lead, placed so the camp doesn't crowd | 03, 06 merged | anything |
 | [09 Free decorating](./09-free-decorating.md) | Decorations placed anywhere their kind may go, dragged in decorate mode, with keep-clear zones and a limit of 12 | 02, 08 merged | anything |
 | [10 A willow that grows](./10-growing-willow.md) | The willow bought as a seed, watered once a day, growing through five stages to the arch | 09 merged | 05 (stage art) |
+| [11 Mindful drinking, never shame](./11-mindful-drinking.md) | A mood drinks never lower, a mindful moment after each drink, a question saved for the morning | main | anything |
 
 ```
 main ──► 01 Rewards ──► 02 Camp ──┐

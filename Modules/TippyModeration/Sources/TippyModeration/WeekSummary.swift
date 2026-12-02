@@ -19,8 +19,4 @@ public struct WeekSummary: Equatable, Sendable {
         guard weeklyGoal > 0 else { return standardDrinks > 0 ? 1 : 0 }
         return min(standardDrinks / weeklyGoal, 1)
     }
-
-    public var pace: Double {
-        MoodPolicy.pace(drinksSoFar: standardDrinks, weeklyGoal: weeklyGoal, daysElapsed: daysElapsed)
-    }
 }

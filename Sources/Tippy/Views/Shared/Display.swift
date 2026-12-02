@@ -68,10 +68,8 @@ extension DrinkKind {
 extension PetMood {
     func caption(petName: String) -> String {
         switch self {
-        case .thriving: return "\(petName) is feeling fantastic. Keep it up!"
-        case .happy: return "\(petName) is happy. You're right on track this week."
-        case .okay: return "\(petName) is doing okay. A drink-free day would help."
-        case .concerned: return "\(petName) is a bit sleepy. Tomorrow is a fresh start."
+        case .thriving: return "\(petName) is glowing. Thanks for taking a moment."
+        case .happy: return "\(petName) is happy to see you."
         case .waiting: return "\(petName) is wondering how today went."
         }
     }
@@ -80,8 +78,6 @@ extension PetMood {
         switch self {
         case .thriving: return .green
         case .happy: return .teal
-        case .okay: return .orange
-        case .concerned: return .indigo
         case .waiting: return .gray
         }
     }

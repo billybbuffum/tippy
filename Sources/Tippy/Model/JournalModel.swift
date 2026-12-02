@@ -91,15 +91,18 @@ final class JournalModel {
         calendar.date(bySettingHour: settings.reminderHour, minute: settings.reminderMinute, second: 0, of: now) ?? now
     }
 
+    /// Never from what she drank (spec 11): happy to see her, thriving after a mindful moment.
     var mood: PetMood {
-        let week = summary
-        return MoodPolicy.mood(
-            drinksSoFar: week.standardDrinks,
-            weeklyGoal: week.weeklyGoal,
-            daysElapsed: week.daysElapsed,
+        MoodPolicy.mood(
             checkedInToday: isTodayLogged,
+            mindfulToday: journal.tookMindfulMoment(on: today),
             reminderTimePassed: settings.reminderEnabled && now >= reminderTimeToday
         )
+    }
+
+    /// Drinks she saved a question about for this morning (spec 11), oldest first.
+    var morningQuestions: [DrinkEntry] {
+        journal.morningQuestions(today: today, hour: calendar.component(.hour, from: now))
     }
 
     func title(for day: LocalDate) -> String {
@@ -116,15 +119,15 @@ final class JournalModel {
         notifyChange()
     }
 
-    /// Logs a new drink. True when it was saved.
+    /// Logs a new drink. The drink when it was saved, else nil.
     @discardableResult
-    func log(_ draft: DrinkDraft, on day: LocalDate) -> Bool {
+    func log(_ draft: DrinkDraft, on day: LocalDate) -> DrinkEntry? {
         let entry = DrinkEntry(
             day: day, loggedAt: now, kind: draft.kind, amount: draft.amount, unit: draft.unit,
             abvPercent: draft.abvPercent, standardDrinksOverride: draft.standardDrinksOverride
         )
         let today = today
-        return mutate { try $0.log(entry, today: today) }
+        return mutate { try $0.log(entry, today: today) } ? entry : nil
     }
 
     /// Saves an edited drink (same ID). True when it was saved.
@@ -166,6 +169,25 @@ final class JournalModel {
         let now = now
         let today = today
         return mutate { try $0.reflect(on: day, prompt: dayPrompt, answer: answer, at: now, today: today) }
+    }
+
+    /// What she enjoyed about a drink (spec 11). True when it was saved.
+    @discardableResult
+    func noteEnjoyment(of entry: DrinkEntry, answer: String) -> Bool {
+        let now = now
+        let today = today
+        return mutate { try $0.noteEnjoyment(of: entry.id, answer: answer, at: now, today: today) }
+    }
+
+    /// Ask her about this drink in the morning instead.
+    func askInTheMorning(about entry: DrinkEntry) {
+        let today = today
+        mutate { try $0.askInTheMorning(about: entry.id, today: today) }
+    }
+
+    /// She'd rather not answer this morning's question.
+    func letGo(ofQuestionAbout entry: DrinkEntry) {
+        mutate { $0.letGo(ofQuestionAbout: entry.id) }
     }
 
     /// Sets the goal from this week on; earlier weeks keep theirs.
@@ -274,7 +296,7 @@ extension Journal.Problem {
         case .invalidEntry: return "That amount or strength doesn't look right."
         case .unknownEntry: return "That drink was already removed."
         case .dayNotLogged: return "Log the day first, then add a reflection."
-        case .emptyAnswer: return "Write something, or tap Skip."
+        case .emptyAnswer: return "Write a few words, or leave it for now."
         }
     }
 }

@@ -31,7 +31,8 @@ final class HomeScenarios: SmokeScenario {
         screen("dock-back", element("log-drink-button"))
     }
 
-    /// Log a glass of wine, skip the reflection: one standard drink on the week.
+    /// Log a glass of wine and keep its mindful moment for the morning (spec 11):
+    /// one standard drink on the week, the pet still happy, nothing asked tonight.
     func testLogDrink() {
         launch(seed: .default)
         screen("home", element("home-screen"))
@@ -41,9 +42,11 @@ final class HomeScenarios: SmokeScenario {
         pause()
         screen("wine-chosen", element("drink-standard-label"))
         element("save-drink-button").tap()
-        screen("reflection", element("reflection-prompt-label"))
-        element("reflection-skip-button").tap()
+        screen("moment", element("drink-moment-prompt-label"))
+        element("drink-moment-later-button").tap()
         screen("logged", element("week-total-label"))
+        XCTAssertFalse(element("morning-question-card").exists, "asked in the morning, not tonight")
+        XCTAssertTrue(element("pet-mood-label").label.contains("happy to see you"), element("pet-mood-label").label)
         XCTAssertTrue(element("week-total-label").label.hasPrefix("1.0 "), element("week-total-label").label)
         XCTAssertTrue(element("today-status-label").label.hasPrefix("Today: 1.0"), element("today-status-label").label)
     }

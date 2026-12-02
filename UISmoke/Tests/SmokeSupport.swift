@@ -56,6 +56,10 @@ class SmokeScenario: XCTestCase {
         case atFork = "at-fork"
         /// 15 steps with Heron's Inlet passed and open to explore.
         case forkPassed = "fork-passed"
+        /// 3 beers Monday, Tuesday and Wednesday, and one tonight: past the week's pace.
+        case eveningDrink = "evening-drink"
+        /// A wine last night she asked to be asked about this morning; today not logged.
+        case morningQuestion = "morning-question"
     }
 
     var app: XCUIApplication!

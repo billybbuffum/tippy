@@ -28,7 +28,7 @@ public enum ReflectionPrompts {
     public static let afterDrinks: [ReflectionPrompt] = [
         ReflectionPrompt(id: "enjoyed-most", text: "Which drink did you enjoy most?"),
         ReflectionPrompt(id: "wanted-in-moment", text: "What did you want in that moment?"),
-        ReflectionPrompt(id: "could-skip", text: "Was there a drink you could have skipped?"),
+        ReflectionPrompt(id: "savoured", text: "What did you savour most today?"),
         ReflectionPrompt(id: "who-with", text: "Who were you with, and how did it feel?"),
         ReflectionPrompt(id: "feel-now", text: "How do you feel about today's drinks now?"),
     ]
@@ -46,8 +46,14 @@ public enum ReflectionPrompts {
         return prompts[((ordinal % prompts.count) + prompts.count) % prompts.count]
     }
 
+    /// Prompts no longer asked, kept so answers saved to them still show.
+    /// "Could you have skipped one?" judged the drinks instead of noticing them (spec 11).
+    static let retired: [ReflectionPrompt] = [
+        ReflectionPrompt(id: "could-skip", text: "Was there a drink you could have skipped?"),
+    ]
+
     public static func prompt(id: String) -> ReflectionPrompt? {
-        (afterDrinks + afterDrinkFree).first { $0.id == id }
+        (afterDrinks + afterDrinkFree + retired).first { $0.id == id }
     }
 
     private static let epoch = LocalDate(year: 2000, month: 1, day: 1)!

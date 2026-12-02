@@ -35,8 +35,8 @@ ones and adds server-only terms (device, reminder schedule, backup snapshot). If
 | **Drink-free day** | A check-in with zero standard drinks |
 | **Weekly goal** | Maximum standard drinks per week |
 | **Week** | Seven days starting on the user's *week start day* |
-| **Pace** | Standard drinks so far ÷ pro-rated weekly goal |
-| **Mood** | The pet's state derived from pace and check-ins (thriving, happy, okay, concerned, waiting) |
+| **Mood** | The pet's state, never derived from drinks (thriving after a mindful moment, happy, waiting) |
+| **Mindful moment** | A reflection, or a note of what she enjoyed about a drink |
 | **Coins** | Reward currency earned for check-ins and goals |
 | **Device** | One installed copy of the app (pseudonymous id, no account) |
 | **Reminder schedule** | When a device wants its daily check-in nudge (local time + time zone) |

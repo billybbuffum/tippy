@@ -176,7 +176,7 @@ extension Species {
             } else {
                 candidate = SpriteAnimation(strip: "\(spritePrefix)delight", durations: [0.62, 0.18, 0.12, 0.18])
             }
-        case .okay, .concerned, .waiting:
+        case .waiting:
             return nil
         }
         return SpriteLibrary.image("Animations/\(candidate.strip)") != nil ? candidate : nil

@@ -84,6 +84,16 @@ final class WanderStateTests: XCTestCase {
         XCTAssertNotNil(state.steps[StepKey(.reflection, today)])
     }
 
+    /// Spec 11: saying what she enjoyed about a drink is a mindful moment, worth the reflection step.
+    func testNotingADrinkAddsTheReflectionStep() throws {
+        var journal = Journal()
+        let wine = DrinkEntry(day: today, loggedAt: Date(timeIntervalSince1970: 1_763_600_000), kind: .wine, amount: 5, unit: .fluidOunce, abvPercent: 12)
+        try journal.log(wine, today: today)
+        XCTAssertEqual(StepPolicy.eligibleSteps(journal: journal, today: today), [StepKey(.checkIn, today)])
+        try journal.noteEnjoyment(of: wine.id, answer: "The company", at: Date(timeIntervalSince1970: 1_763_600_100), today: today)
+        XCTAssertEqual(StepPolicy.eligibleSteps(journal: journal, today: today), [StepKey(.checkIn, today), StepKey(.reflection, today)])
+    }
+
     func testEditsNeverRewindTheTrail() {
         var state = hatched()
         state.sync(journal: journal(drinkFree: [-2, -1, 0], reflections: [0]), today: today).ignore()

@@ -224,7 +224,8 @@ Rules between contexts:
   any opt-in sync.
 
 **Safety**
-- The pet is never punished, sick or dying; "concerned" is the lowest mood.
+- The pet is never punished, sick or dying, and drinks never lower its mood: it's happy to see her and thrives when
+  she takes a mindful moment (spec 11). Never shame drinking; only encourage mindful drinking.
 - The not-medical-advice note and helpline stay reachable from Settings.
 
 ## 10. Swift style
@@ -297,8 +298,9 @@ Use these terms exactly in code, tests, UI copy and docs. If one changes, update
 | **Reflection** | Her optional answer to the day's prompt, kept with the logged day | `Reflection`, `ReflectionPrompts` |
 | **Days logged** | Checked-in days so far this week (nothing resets) | `checkedInDays` |
 | **Week summary** | A week's total, goal, drink-free days, days elapsed | `WeekSummary` |
-| **Pace** | Standard drinks so far ÷ the pro-rated weekly goal | `pace` |
-| **Mood** | The pet's state from pace and check-ins: thriving, happy, okay, concerned, waiting | `PetMood`, `MoodPolicy` |
+| **Mood** | The pet's state, never from drinks: thriving after a mindful moment, happy to see her, waiting when today isn't logged after the reminder | `PetMood`, `MoodPolicy` |
+| **Mindful moment** | Pausing to notice: the day's reflection, or saying what she enjoyed about a drink | `tookMindfulMoment(on:)` |
+| **Drink note**, **morning question** *(Moderation)* | What she enjoyed about one drink; or her wish to be asked about it in the morning, due from 5 am the day after for three days, then lapsing quietly | `DrinkNote`, `noteEnjoyment`, `askInTheMorning`, `morningQuestions`, `letGo` |
 | **Pet** | The user's companion; the first one is named in onboarding. Each pet has its own name, kept in the Wander | `Pet`, `PetView`, `petName` (the active pet's name, kept in step for reminders) |
 | **Reminder** | The evening nudge on a day not yet checked in | `ReminderPlanner`, `ReminderScheduling` |
 | **Backup** | Every context exported as one file (format `tippy-backup` v2); restoring shows a preview, then replaces everything, all or nothing | `BackupFormat`, `BackupModel`, `RestorePreview` |

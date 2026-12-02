@@ -34,7 +34,8 @@ struct WeeklyRecapView: View {
                         .pixelFont(.body, 14)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("recap-title-label")
-                    PetView(mood: summary.metGoal ? .thriving : .happy, species: wander.activeSpecies)
+                    // Glad of her week, whatever its total (spec 11).
+                    PetView(mood: .thriving, species: wander.activeSpecies)
                         .frame(width: 120, height: 120)
                         .frame(maxWidth: .infinity)
                     RecapNumbers(summary: summary, coins: rewards.coinsEarned(in: week), bonus: rewards.goalBonus(for: week))

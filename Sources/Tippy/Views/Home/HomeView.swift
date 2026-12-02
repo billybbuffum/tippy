@@ -13,6 +13,8 @@ struct HomeView: View {
     @State private var showingLog = false
     @State private var showingSettings = false
     @State private var reflecting: DayItem?
+    /// A drink she saved a question about for this morning, being answered (spec 11).
+    @State private var morningQuestion: DrinkEntry?
     @State private var showingWander = false
     @State private var hatching: PetItem?
     @State private var showingShop = false
@@ -69,7 +71,7 @@ struct HomeView: View {
                 presentHatch()
             }
             .onDisappear { front.isFront = false }
-            .modifier(RewardsPresentation(otherSheetShowing: showingLog || showingSettings || showingShop || reflecting != nil || hatching != nil || wander.state.pendingHatch != nil || visiting != nil || wander.unseenVisitorID != nil))
+            .modifier(RewardsPresentation(otherSheetShowing: showingLog || showingSettings || showingShop || reflecting != nil || morningQuestion != nil || hatching != nil || wander.state.pendingHatch != nil || visiting != nil || wander.unseenVisitorID != nil))
             .navigationDestination(isPresented: $showingWander) { TrailMapView() }
             .sheet(isPresented: $showingLog, onDismiss: presentHatch) { LogDrinkView() }
             .sheet(isPresented: $showingSettings, onDismiss: presentHatch) { SettingsView() }
@@ -95,6 +97,7 @@ struct HomeView: View {
             }
             .sheet(item: $lightsFor) { item in LightsSheet(itemID: item.id, isDusk: sky != .day) }
             .sheet(item: $reflecting, onDismiss: presentHatch) { item in ReflectionSheet(day: item.day) }
+            .sheet(item: $morningQuestion, onDismiss: presentHatch) { entry in MorningQuestionSheet(entry: entry) }
             .fullScreenCover(item: $hatching, onDismiss: presentHatch) { item in HatchView(petID: item.id) }
             .sheet(item: $visiting, onDismiss: visitorDismissed) { item in
                 VisitorView(visitorID: item.id, petName: wander.shownPet?.name ?? model.settings.petName)
@@ -228,6 +231,14 @@ struct HomeView: View {
             FindCard(landmark: find, petName: wander.shownPet?.name ?? model.settings.petName) {
                 withAnimation { wander.announceFind(find.id) }
             }
+        }
+        if let question = model.morningQuestions.first {
+            MorningQuestionCard(
+                entry: question,
+                count: model.morningQuestions.count,
+                answer: { morningQuestion = question },
+                letGo: { withAnimation { model.letGo(ofQuestionAbout: question) } }
+            )
         }
         if model.shouldOfferReminder {
             ReminderOfferCard()

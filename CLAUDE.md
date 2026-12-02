@@ -19,6 +19,11 @@ before changing code)**, and `docs/server-architecture.md` for the server rules.
   frameworks; `Views/<Feature>/` are SwiftUI with no business logic; `App/TippyApp.swift` is the only composition
   root; `Demo/` is the smoke-test stand-ins. Work in the order of its section 12, and keep its ubiquitous
   language table current. `scripts/check-architecture.py` (CI: `architecture.yml`) must pass.
+- **Never shame drinking; only encourage mindful drinking.** There's nothing wrong with two drinks in a night.
+  Logging a drink, or how much she drinks, must never make the pet sad, sleepy, worried or less happy, never lower
+  a status, and never draw judging copy ("too many", "could have skipped", "a drink-free day would help"). Logging
+  is met warmly; what the app rewards is noticing: pausing to reflect, saying what she enjoyed. Numbers stay
+  neutral. See `docs/specs/11-mindful-drinking.md`.
 - No drink entries, notes or pet state may leave the phone except through a feature the user explicitly turns on.
 - Don't reuse Tipple's name, art, screenshots or copy; use original or CC0 assets.
 

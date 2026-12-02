@@ -3,7 +3,7 @@ import TippyModeration
 
 /// How far a growing decoration has come (spec 10): the willow starts as a
 /// seed and grows a stage at a time as she waters it, once a day, until it's a
-/// full willow arch. Missed days only pause it; it never wilts.
+/// full willow. Missed days only pause it; it never wilts.
 public enum GrowthStage: Int, CaseIterable, Comparable, Sendable {
     case seed
     case sprout
@@ -81,8 +81,10 @@ public struct WillowArch: Hashable, Sendable {
 }
 
 extension CampGeometry {
-    /// How far apart two willows' trunks may be, side to side, to arch together.
-    public static let archSpan = 18...46
+    /// How far apart two willows' trunks may be, side to side, to arch
+    /// together: far enough for a gap between their crowns for the arch to
+    /// rise over, near enough for their branches to meet.
+    public static let archSpan = 40...64
     /// How far apart they may be up and down.
     public static let archRise = 12
 }

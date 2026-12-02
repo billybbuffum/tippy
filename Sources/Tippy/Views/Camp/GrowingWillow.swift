@@ -78,19 +78,35 @@ struct GrowingPlant: View {
                         rect(x, 16, 2, 2, leafDark)
                     }
                 case .full:
-                    // A single willow: a sturdy trunk, a wide crown and long
-                    // strands hanging almost to the ground.
-                    rect(14, 8, 4, 18, PixelPalette.woodDark)
-                    rect(14, 8, 2, 18, PixelPalette.wood)
-                    rect(14, 8, 1, 18, PixelPalette.woodLight)
-                    rect(3, 3, 26, 8, leafDark)
-                    rect(5, 1, 22, 8, leaf)
-                    rect(9, 1, 8, 2, Color(red: 0.6, green: 0.82, blue: 0.48))
-                    for x in stride(from: CGFloat(3), through: 27, by: 2) {
-                        let length: CGFloat = 12 + (x.truncatingRemainder(dividingBy: 4) == 3 ? 6 : 2)
-                        rect(x, 9, 1, length, leaf)
-                        rect(x, 9 + length - 2, 1, 2, leafDark)
+                    // A single willow: a trunk flared at the foot, a domed
+                    // crown, and long strands hanging almost to the ground,
+                    // longest in the middle.
+                    rect(14, 11, 4, 15, PixelPalette.woodDark)
+                    rect(14, 11, 2, 15, PixelPalette.wood)
+                    rect(14, 11, 1, 15, PixelPalette.woodLight)
+                    rect(12, 24, 8, 2, PixelPalette.woodDark)
+                    rect(13, 24, 2, 1, PixelPalette.wood)
+                    let crown: [(CGFloat, CGFloat, CGFloat)] = [(1, 10, 12), (2, 7, 18), (3, 5, 22), (4, 4, 24), (5, 3, 26), (6, 3, 26), (7, 3, 26), (8, 3, 26), (9, 4, 24), (10, 5, 22)]
+                    for (index, row) in crown.enumerated() {
+                        rect(row.1, row.0, row.2, 1, index >= crown.count - 2 ? leafDark : leaf)
                     }
+                    let leafLight = Color(red: 0.6, green: 0.82, blue: 0.48)
+                    rect(10, 2, 6, 1, leafLight)
+                    rect(8, 3, 5, 1, leafLight)
+                    rect(7, 4, 3, 1, leafLight)
+                    rect(17, 5, 3, 1, leafDark)
+                    rect(21, 7, 2, 1, leafDark)
+                    rect(9, 7, 2, 1, leafDark)
+                    for (index, x) in stride(from: CGFloat(3), through: 27, by: 2).enumerated() {
+                        let edge = min(x - 3, 28 - x)
+                        let length = max(6, (14 - edge * 0.45 + (index.isMultiple(of: 3) ? 3 : 0)).rounded(.down))
+                        let top: CGFloat = x >= 4 && x <= 27 ? 9 : 8
+                        let color = index.isMultiple(of: 2) ? leaf : leafDark
+                        rect(x, top, 1, length, color)
+                        rect(x, top + length - 1, 1, 1, index.isMultiple(of: 2) ? leafDark : PixelPalette.plum)
+                    }
+                    rect(12, 10, 1, 6, leafLight)
+                    rect(19, 10, 1, 6, leafLight)
                 }
             }
         }
@@ -132,25 +148,30 @@ struct WillowArchCanopy: View {
             let leaf = Color(red: 0.47, green: 0.72, blue: 0.38)
             let leafDark = Color(red: 0.3, green: 0.52, blue: 0.27)
             let leafLight = Color(red: 0.6, green: 0.82, blue: 0.48)
-            // From the inner edge of one crown to the other, a little above them.
-            let start = CGPoint(x: left.x + treeSize * 0.25, y: left.y - treeSize * 0.4)
-            let end = CGPoint(x: right.x - treeSize * 0.25, y: right.y - treeSize * 0.4)
+            // From the top of one crown, on its inner side, to the other's,
+            // rising over the gap between them.
+            let start = CGPoint(x: left.x + treeSize * 0.22, y: left.y - treeSize * 0.36)
+            let end = CGPoint(x: right.x - treeSize * 0.22, y: right.y - treeSize * 0.36)
             let span = max(end.x - start.x, px)
-            let rise = min(span * 0.22, treeSize * 0.3)
+            let rise = max(span * 0.3, treeSize * 0.12)
             let steps = max(Int(span / px), 2)
-            for index in 0...steps {
+            let points = (0...steps).map { index -> (index: Int, t: CGFloat, x: CGFloat, y: CGFloat) in
                 let t = CGFloat(index) / CGFloat(steps)
-                let x = start.x + (end.x - start.x) * t
-                let y = start.y + (end.y - start.y) * t - rise * 4 * t * (1 - t)
-                cell(x, y - 2 * px, 1, 2, leafLight)
-                cell(x, y, 1, 3, leaf)
-                cell(x, y + 3 * px, 1, 1, leafDark)
-                // Strands hanging from the arch, longer towards the middle.
-                if index.isMultiple(of: 2) {
-                    let length = 3 + (6 * 4 * t * (1 - t)).rounded() + CGFloat(index % 3)
-                    cell(x, y + 4 * px, 1, length, leaf)
-                    cell(x, y + (3 + length) * px, 1, 1, leafDark)
-                }
+                return (index, t, start.x + (end.x - start.x) * t, start.y + (end.y - start.y) * t - rise * 4 * t * (1 - t))
+            }
+            // The leafy bridge, thick where it grows from the crowns.
+            for point in points {
+                let thickness = 5 - (8 * point.t * (1 - point.t)).rounded()
+                cell(point.x, point.y - px, 1, 1, leafLight)
+                cell(point.x, point.y, 1, thickness, leaf)
+                cell(point.x, point.y + thickness * px, 1, 1, leafDark)
+            }
+            // Strands hanging from it, longest in the middle.
+            for point in points where point.index.isMultiple(of: 2) && point.t > 0.08 && point.t < 0.92 {
+                let length = 4 + (7 * 4 * point.t * (1 - point.t)).rounded() + CGFloat(point.index % 3)
+                let color = point.index.isMultiple(of: 4) ? leaf : leafDark
+                cell(point.x, point.y + 3 * px, 1, length, color)
+                cell(point.x, point.y + (3 + length) * px, 1, 1, color == leaf ? leafDark : PixelPalette.plum)
             }
         }
         .allowsHitTesting(false)

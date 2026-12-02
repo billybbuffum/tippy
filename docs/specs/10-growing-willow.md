@@ -12,8 +12,8 @@ single "willow arch" sprite looked odd, so a willow is now one tree and the arch
   whose button buys the next one ("Buy another", "You have 1 of 3", "All 3 owned"). All three grow
   (`CampCatalog.growing`).
 - **Stages** (`GrowthStage`), by waterings: seed (0), sprout (2), sapling (5), young willow (8), willow (12).
-- **Arches** (`RewardsLedger.willowArches`): two fully grown willows whose points are 18 to 46 art pixels apart side
-  to side and at most 12 up and down arch together. Each willow is in at most one arch, closest pairs first. Moving
+- **Arches** (`RewardsLedger.willowArches`): two fully grown willows whose points are 40 to 64 art pixels apart side
+  to side (a gap between their crowns for the arch to rise over) and at most 12 up and down arch together. Each willow is in at most one arch, closest pairs first. Moving
   one away parts them; nothing is stored.
 - **Watering** (`RewardsLedger.water(_:on:)`): only a growing item she owns that's out in the camp, at most once a day,
   and not once it's full grown (`doesNotGrow`, `notOwned`, `notPlaced`, `alreadyWatered`, `fullyGrown`). Missed days
@@ -28,8 +28,8 @@ single "willow arch" sprite looked odd, so a willow is now one tree and the arch
 - Each stage is drawn smaller than the full tree (40 %, 50 %, 66 %, 84 %, then full size), from its own art when
   spec 05 delivers it (`Camp/willow-seed.png`, `-sprout`, `-sapling`, `-young`, `-full`), else a pixel plant drawn
   in code, up to a single willow with a wide crown and long hanging strands.
-- **An arch** (`camp-arch-<left>-<right>`) is a bridge of leaves grown from one crown to the other, rising a little,
-  with strands hanging from it (`WillowArchCanopy`), drawn at the nearer tree's depth.
+- **An arch** (`camp-arch-<left>-<right>`) is a bridge of leaves grown from the top of one crown to the other, rising
+  over the gap, thick where it leaves the crowns, with strands hanging from it (`WillowArchCanopy`), drawn at the nearer tree's depth.
 - **Thirsty:** while it wants water today, a watering can floats beside it (`water-<item>-button`). Tapping it waters
   it, and a note says how it's coming along ("Watered! 2 more days of water until it grows", "The willow grew into
   a sapling!", "The willow is fully grown! Grow another close beside it and they'll arch together", or "…and it's arched with

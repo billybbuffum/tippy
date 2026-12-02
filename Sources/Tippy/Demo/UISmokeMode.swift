@@ -252,7 +252,7 @@ enum UISmokeMode {
             return RewardsLedger(
                 awards: awards,
                 purchases: [Purchase(itemID: "willow-arch", price: 150, at: bought), Purchase(itemID: "willow-2", price: 150, at: bought)],
-                placements: ["willow-arch": .point(CampPoint(x: 38, y: 30)), "willow-2": .point(CampPoint(x: 70, y: 28))],
+                placements: ["willow-arch": .point(CampPoint(x: 34, y: 30)), "willow-2": .point(CampPoint(x: 88, y: 28))],
                 growth: ["willow-arch": .grown, "willow-2": .grown]
             )
         case .growingWillow:

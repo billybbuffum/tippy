@@ -105,7 +105,7 @@ final class GrowthTests: XCTestCase {
     }
 
     func testTwoGrownWillowsSideBySideArch() {
-        let ledger = grownWillows(at: ["willow-arch": CampPoint(x: 70, y: 28), "willow-2": CampPoint(x: 38, y: 30)])
+        let ledger = grownWillows(at: ["willow-arch": CampPoint(x: 88, y: 28), "willow-2": CampPoint(x: 34, y: 30)])
         XCTAssertEqual(ledger.willowArches, [WillowArch(left: "willow-2", right: "willow-arch")])
     }
 
@@ -114,16 +114,16 @@ final class GrowthTests: XCTestCase {
         XCTAssertEqual(grownWillows(at: ["willow-arch": CampPoint(x: 40, y: 20), "willow-2": CampPoint(x: 70, y: 110)]).willowArches, [], "not side by side")
         XCTAssertEqual(grownWillows(at: ["willow-arch": CampPoint(x: 40, y: 28), "willow-2": CampPoint(x: 41, y: 28)]).willowArches, [], "too close")
         XCTAssertEqual(
-            grownWillows(at: ["willow-arch": CampPoint(x: 38, y: 28), "willow-2": CampPoint(x: 70, y: 28)], youngOnes: ["willow-2"]).willowArches,
+            grownWillows(at: ["willow-arch": CampPoint(x: 34, y: 28), "willow-2": CampPoint(x: 88, y: 28)], youngOnes: ["willow-2"]).willowArches,
             [], "both must be full grown"
         )
     }
 
     func testThreeInARowMakeOneArchClosestFirst() {
         let ledger = grownWillows(at: [
-            "willow-arch": CampPoint(x: 20, y: 28),
-            "willow-2": CampPoint(x: 50, y: 28),
-            "willow-3": CampPoint(x: 72, y: 28),
+            "willow-arch": CampPoint(x: 10, y: 28),
+            "willow-2": CampPoint(x: 58, y: 28),
+            "willow-3": CampPoint(x: 102, y: 28),
         ])
         XCTAssertEqual(ledger.willowArches, [WillowArch(left: "willow-2", right: "willow-3")], "each willow in one arch")
     }

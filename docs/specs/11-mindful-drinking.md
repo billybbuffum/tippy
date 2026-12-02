@@ -35,7 +35,7 @@ This is now a repo rule (CLAUDE.md): **never shame drinking; only encourage mind
   "Enjoy your wine! What are you enjoying about it?" (for an earlier day: "Tuesday: what did you enjoy about that
   wine?").
 - She can tap ideas, which add to her answer and come out again on a second tap (`drink-moment-idea-<n>`: The
-  taste, The company, Winding down, Celebrating, Just the moment), or write her own words
+  taste, The company, Winding down, Celebrating, The moment), or write her own words
   (`drink-moment-answer-field`). Then:
   - **Save** (`drink-moment-save-button`): `Journal.noteEnjoyment(of:answer:at:today:)`;
   - **Ask me in the morning** (`drink-moment-later-button`, only for a drink logged today):

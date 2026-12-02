@@ -22,7 +22,7 @@ struct DrinkMomentView: View {
     @State private var answer = ""
 
     /// Ideas to tap, for when words don't come; she can add her own.
-    static let ideas = ["The taste", "The company", "Winding down", "Celebrating", "Just the moment"]
+    static let ideas = ["The taste", "The company", "Winding down", "Celebrating", "The moment"]
 
     var body: some View {
         let u = PixelGrid.uiPoint

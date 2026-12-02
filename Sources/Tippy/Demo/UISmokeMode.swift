@@ -51,6 +51,9 @@ enum UISmokeMode {
         /// `furnished-camp` plus string lights strung across the pond, shining
         /// the standard way (on, rainbow, twinkle).
         case litCamp = "lit-camp"
+        /// A willow planted in the camp, watered on four days (a sprout, one
+        /// watering from a sapling) and thirsty today (spec 10).
+        case growingWillow = "growing-willow"
         /// Onboarded, nothing logged, and no Wander saved yet, so the
         /// starter egg is in the nest (every other seed has hatched it).
         case eggReady = "egg-ready"
@@ -133,7 +136,7 @@ enum UISmokeMode {
         switch seed {
         case .onboarding:
             return nil
-        case .default, .coins, .furnishedCamp, .litCamp:
+        case .default, .coins, .furnishedCamp, .litCamp, .growingWillow:
             journal = Journal(settings: settings)
         case .midWeek:
             let monday = today.adding(days: -3)
@@ -238,6 +241,18 @@ enum UISmokeMode {
                 Award(key: .pouch("demo-\(number)"), coins: 20, earnedOn: LocalDate(year: 2026, month: 10, day: number)!)
             }
             return RewardsLedger(awards: awards)
+        case .growingWillow:
+            // Eight pouches of 22 (176 coins), 150 spent on the willow.
+            let awards = (1...8).compactMap { number in
+                Award(key: .pouch("demo-\(number)"), coins: 22, earnedOn: LocalDate(year: 2026, month: 10, day: number)!)
+            }
+            let today = LocalDate(now, calendar: calendar)
+            return RewardsLedger(
+                awards: awards,
+                purchases: [Purchase(itemID: "willow-arch", price: 150, at: now.addingTimeInterval(-5 * 86_400))],
+                placements: ["willow-arch": .point(CampPoint(x: 104, y: 36))],
+                growth: ["willow-arch": PlantGrowth(waterings: 4, lastWatered: today.adding(days: -1))]
+            )
         case .litCamp:
             // The furnished camp, then string lights bought with a few more pouches.
             guard let camp = ledger(for: .furnishedCamp) else { return nil }
@@ -292,7 +307,7 @@ enum UISmokeMode {
         switch seed {
         case .onboarding, .eggReady:
             return nil
-        case .default, .midWeek, .oneDrink, .lastWeekDone, .coins, .furnishedCamp, .litCamp:
+        case .default, .midWeek, .oneDrink, .lastWeekDone, .coins, .furnishedCamp, .litCamp, .growingWillow:
             let pondling = Pet(
                 id: WanderState.starterEggID,
                 speciesID: Species.pondling.id,

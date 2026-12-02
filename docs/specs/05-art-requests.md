@@ -105,6 +105,12 @@ image pixels.
 Until these land, the app draws all of them itself, from the existing pond background and the willow-grove banner,
 on the same grids.
 
+## 8. The growing willow (spec 10)
+
+| File | Size | Notes |
+|---|---|---|
+| `Camp/willow-seed.png`, `willow-sprout.png`, `willow-sapling.png`, `willow-young.png` | 256 | The willow's stages before it's the arch: a mound of soil with a tiny shoot, a two-leaf sprout, a thin sapling with a few drooping strands, a young willow with a small canopy. Same canvas padding as the arch, drawn so they read well at 40 %, 50 %, 66 % and 84 % of the arch's size. |
+
 ## Priority
 
 1. `Camp/pond-background.png` and the 8 new decorations: these unblock the camp, the core loop she cares about most.

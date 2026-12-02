@@ -73,6 +73,20 @@ final class CampScenarios: SmokeScenario {
         XCTAssertEqual(element("camp-item-string-lights").value as? String, "Off")
     }
 
+    /// The willow grows with daily water (spec 10): water the thirsty sprout
+    /// and it becomes a sapling; it's had its water for today after that.
+    func testWaterWillow() {
+        launch(seed: .growingWillow)
+        screen("thirsty-sprout", element("water-willow-arch-button"))
+        XCTAssertTrue(element("camp-item-willow-arch").value.map { "\($0)" }?.hasPrefix("Sprout") ?? false,
+                      "\(String(describing: element("camp-item-willow-arch").value))")
+        element("water-willow-arch-button").tap()
+        screen("grew", element("care-note"))
+        XCTAssertTrue(element("care-note").label.contains("grew into a sapling"), element("care-note").label)
+        XCTAssertTrue(element("water-willow-arch-button").waitForNonExistence(timeout: 5), "once a day")
+        XCTAssertTrue(element("camp-item-willow-arch").value.map { "\($0)" }?.hasPrefix("Sapling") ?? false)
+    }
+
     /// The showpiece is out of reach with 120 coins; the starters aren't.
     func testShopNotEnough() {
         launch(seed: .coins)

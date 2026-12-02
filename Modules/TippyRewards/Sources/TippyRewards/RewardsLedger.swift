@@ -35,6 +35,14 @@ public struct RewardsLedger: Hashable, Sendable {
         case campFull
         /// Only strands of lights have light settings.
         case notLights
+        /// Only a growing decoration takes water.
+        case doesNotGrow
+        /// It's watered where it stands, so it has to be out in the camp.
+        case notPlaced
+        /// Once a day is enough.
+        case alreadyWatered
+        /// It's done growing.
+        case fullyGrown
     }
 
     public private(set) var awards: [AwardKey: Award]
@@ -48,6 +56,8 @@ public struct RewardsLedger: Hashable, Sendable {
     public private(set) var placements: [String: CampSpot]
     /// Item ID to how its lights shine, for strands she has changed.
     public private(set) var lightSettings: [String: LightSettings]
+    /// Item ID to how far it has grown, for growing decorations she owns (spec 10).
+    public private(set) var growth: [String: PlantGrowth]
 
     public init(
         awards: [Award] = [],
@@ -55,7 +65,8 @@ public struct RewardsLedger: Hashable, Sendable {
         purchases: [Purchase] = [],
         grants: [AwardKey: String] = [:],
         placements: [String: CampSpot] = [:],
-        lightSettings: [String: LightSettings] = [:]
+        lightSettings: [String: LightSettings] = [:],
+        growth: [String: PlantGrowth] = [:]
     ) {
         // The first award for a key wins: it was recorded first.
         self.awards = Dictionary(awards.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
@@ -65,6 +76,7 @@ public struct RewardsLedger: Hashable, Sendable {
         self.grants = grants.filter { CampCatalog.item($0.value) != nil }
         self.placements = [:]
         self.lightSettings = [:]
+        self.growth = [:]
         // Repair placements: a known, owned item where its kind may go (nudged
         // if it isn't quite), one strand per route, and no more than may be out.
         for itemID in placements.keys.sorted() {
@@ -79,6 +91,10 @@ public struct RewardsLedger: Hashable, Sendable {
         // Light settings only for strands she owns.
         for (itemID, settings) in lightSettings where CampCatalog.item(itemID)?.kind == .strand && owned.contains(itemID) {
             self.lightSettings[itemID] = settings
+        }
+        // Growth only for growing decorations she owns.
+        for (itemID, progress) in growth where CampCatalog.grows(itemID) && owned.contains(itemID) {
+            self.growth[itemID] = progress
         }
     }
 
@@ -204,6 +220,27 @@ public struct RewardsLedger: Hashable, Sendable {
         placements.first { $0.value == .route(routeID) }?.key
     }
 
+    /// How far a growing decoration has come; a new one is a seed.
+    public func growth(of itemID: String) -> PlantGrowth {
+        growth[itemID] ?? PlantGrowth()
+    }
+
+    /// Waters a growing decoration that's out in the camp, once a day. Returns
+    /// its stage afterwards (the caller can tell when it grew a stage).
+    @discardableResult
+    public mutating func water(_ itemID: String, on day: LocalDate) throws -> GrowthStage {
+        guard CampCatalog.item(itemID) != nil else { throw Problem.unknownItem }
+        guard CampCatalog.grows(itemID) else { throw Problem.doesNotGrow }
+        guard owns(itemID) else { throw Problem.notOwned }
+        guard placements[itemID] != nil else { throw Problem.notPlaced }
+        var progress = growth(of: itemID)
+        guard !progress.isFullyGrown else { throw Problem.fullyGrown }
+        guard progress.lastWatered != day else { throw Problem.alreadyWatered }
+        progress.water(on: day)
+        growth[itemID] = progress
+        return progress.stage
+    }
+
     /// How a strand of lights shines: what she chose, or the standard setting.
     public func lights(for itemID: String) -> LightSettings {
         lightSettings[itemID] ?? .standard
@@ -259,7 +296,12 @@ public struct RewardsLedger: Hashable, Sendable {
 
 extension RewardsLedger: Codable {
     enum CodingKeys: String, CodingKey {
-        case version, awards, recaps, purchases, grants, placements, lights
+        case version, awards, recaps, purchases, grants, placements, lights, growth
+    }
+
+    private struct GrowthRecord: Codable {
+        let itemID: String
+        let growth: PlantGrowth
     }
 
     private struct LightsRecord: Codable {
@@ -312,13 +354,21 @@ extension RewardsLedger: Codable {
         }
         // Light settings came later; a file without them shines the standard way.
         let lights = try c.decodeIfPresent([LightsRecord].self, forKey: .lights) ?? []
+        // Growing came later: a willow bought before then is already full grown.
+        let growthRecords = try c.decodeIfPresent([GrowthRecord].self, forKey: .growth)
+        var growth = Dictionary((growthRecords ?? []).map { ($0.itemID, $0.growth) }, uniquingKeysWith: { first, _ in first })
+        if growthRecords == nil {
+            let ownedBefore = Set(purchases.map(\.itemID)).union(grants.map(\.itemID))
+            for itemID in CampCatalog.growing where ownedBefore.contains(itemID) { growth[itemID] = .grown }
+        }
         self.init(
             awards: awards,
             recaps: recaps,
             purchases: purchases,
             grants: Dictionary(grants.map { ($0.key, $0.itemID) }, uniquingKeysWith: { first, _ in first }),
             placements: placements,
-            lightSettings: Dictionary(lights.map { ($0.itemID, $0.settings) }, uniquingKeysWith: { first, _ in first })
+            lightSettings: Dictionary(lights.map { ($0.itemID, $0.settings) }, uniquingKeysWith: { first, _ in first }),
+            growth: growth
         )
     }
 
@@ -332,5 +382,6 @@ extension RewardsLedger: Codable {
         try c.encode(grants.map { GrantRecord(key: $0.key, itemID: $0.value) }.sorted { $0.key < $1.key }, forKey: .grants)
         try c.encode(placements.map { PlacementRecord(itemID: $0.key, spot: $0.value) }.sorted { $0.itemID < $1.itemID }, forKey: .placements)
         try c.encode(lightSettings.map { LightsRecord(itemID: $0.key, settings: $0.value) }.sorted { $0.itemID < $1.itemID }, forKey: .lights)
+        try c.encode(growth.map { GrowthRecord(itemID: $0.key, growth: $0.value) }.sorted { $0.itemID < $1.itemID }, forKey: .growth)
     }
 }

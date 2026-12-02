@@ -138,6 +138,19 @@ final class RewardsModel {
         if let added { noteEarned(added.coins) }
     }
 
+    /// How far a growing decoration has come.
+    func growth(of itemID: String) -> PlantGrowth { ledger.growth(of: itemID) }
+
+    /// Waters a growing decoration (once a day). Returns its stage before and
+    /// after, so the caller can celebrate a new stage; nil if it was refused.
+    @discardableResult
+    func water(_ itemID: String, on day: LocalDate) -> (before: GrowthStage, after: GrowthStage)? {
+        let before = ledger.growth(of: itemID).stage
+        var after = before
+        guard mutate({ after = try $0.water(itemID, on: day) }) else { return nil }
+        return (before, after)
+    }
+
     /// How a strand of lights shines.
     func lights(for itemID: String) -> LightSettings { ledger.lights(for: itemID) }
 
@@ -219,6 +232,10 @@ extension RewardsLedger.Problem {
         case .wrongSlotKind: return "That decoration doesn't fit there."
         case .campFull: return "Twelve decorations are out already. Put one away to make room."
         case .notLights: return "Only string lights have light settings."
+        case .doesNotGrow: return "That decoration doesn't need water."
+        case .notPlaced: return "Put it out in the camp to water it."
+        case .alreadyWatered: return "It's had its water for today."
+        case .fullyGrown: return "It's fully grown."
         }
     }
 }

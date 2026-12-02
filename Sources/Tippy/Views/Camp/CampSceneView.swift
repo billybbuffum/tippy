@@ -1,5 +1,6 @@
 import SwiftUI
 import TippyRewards
+import TippyModeration
 
 /// The pond camp: the background, her decorations wherever she put them, the
 /// pet at its spot (with a companion beside it) and the nest, all drawn back to
@@ -21,6 +22,10 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
     let onMoveItem: (CatalogItem, CampPoint) -> Void
     /// The switch on a strand's post was tapped: open its light settings.
     var onTapLights: (CatalogItem) -> Void = { _ in }
+    /// Today, for whether a growing decoration is thirsty (spec 10).
+    var today: LocalDate?
+    /// The watering can over a thirsty plant was tapped.
+    var onWater: (CatalogItem) -> Void = { _ in }
     var scale: CampLayout.Scale = .framed
     /// Whether a second pet is out (spec 08): the lead steps aside for it.
     var hasCompanion = false
@@ -133,16 +138,25 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                 }
             }
         case .point(let point):
+            let growth: PlantGrowth? = CampCatalog.grows(item.id) ? rewards.growth(of: item.id) : nil
             PlacedDecoration(
                 item: item,
                 point: point,
-                size: scale.size(for: item.id) * width,
+                size: scale.size(for: item.id) * width * (growth?.stage.sizeFactor ?? 1),
                 width: width,
                 decorating: decorating && placingKind == nil,
                 animates: MotionAllowed(reduceMotion: reduceMotion).value,
+                growth: growth,
                 onTap: { onTapItem(item) },
                 onMove: { onMoveItem(item, $0) }
             )
+            if let growth, !decorating, let today, growth.isThirsty(on: today) {
+                let size = scale.size(for: item.id) * width * growth.stage.sizeFactor
+                WateringCanButton { onWater(item) }
+                    .accessibilityLabel("Water the \(item.name.lowercased())")
+                    .accessibilityIdentifier("water-\(item.id)-button")
+                    .position(x: point.fractionX * width + size * 0.35, y: point.fractionY * width - size * 0.45 - 10)
+            }
         }
     }
 
@@ -199,6 +213,8 @@ private struct PlacedDecoration: View {
     let width: CGFloat
     let decorating: Bool
     let animates: Bool
+    /// For a growing decoration: how far it has come.
+    var growth: PlantGrowth?
     let onTap: () -> Void
     let onMove: (CampPoint) -> Void
 
@@ -213,8 +229,13 @@ private struct PlacedDecoration: View {
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.9), style: StrokeStyle(lineWidth: 2, dash: [5, 4])))
                     .frame(width: size * 0.8, height: size * 0.8)
             }
-            DecorationSprite(item: item, animates: animates && !decorating)
-                .frame(width: size, height: size)
+            if let growth {
+                GrowingPlant(item: item, stage: growth.stage, animates: animates && !decorating)
+                    .frame(width: size, height: size)
+            } else {
+                DecorationSprite(item: item, animates: animates && !decorating)
+                    .frame(width: size, height: size)
+            }
         }
         .scaleEffect(drag == .zero ? 1 : 1.12)
         .contentShape(Circle().scale(0.8))
@@ -223,6 +244,7 @@ private struct PlacedDecoration: View {
         .allowsHitTesting(decorating)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.name)
+        .accessibilityValue(growthDescription)
         .accessibilityHint(decorating ? "Drag to move it, or tap for options" : "")
         .accessibilityAddTraits(decorating ? .isButton : [])
         .accessibilityActions {
@@ -235,6 +257,13 @@ private struct PlacedDecoration: View {
         }
         .accessibilityIdentifier("camp-item-\(item.id)")
         .position(x: center.x + drag.width, y: center.y + drag.height)
+    }
+
+    /// "Sapling, 3 waterings to the next stage", "Willow arch".
+    private var growthDescription: String {
+        guard let growth else { return "" }
+        guard let left = growth.wateringsToNextStage else { return growth.stage.name }
+        return "\(growth.stage.name), \(left == 1 ? "1 watering" : "\(left) waterings") to the next stage"
     }
 
     private var moveGesture: some Gesture {

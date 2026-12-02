@@ -68,7 +68,8 @@ public enum CampCatalog {
         item("reed-cluster", "Reed cluster", 50, .water),
         item("bench", "Log bench", 60, .ground),
         item("string-lights", "String lights", 90, .strand),
-        item("willow-arch", "Willow arch", 150, .ground),
+        // Bought as a seed; grows into a willow arch with daily water (spec 10).
+        item("willow-arch", "Willow", 150, .ground),
         item("firefly-jar", "Firefly jar", 0, .light, inShop: false),
         // Side-path finds on the Wander (spec 07), never sold.
         item("pebble-cairn", "Pebble cairn", 0, .ground, inShop: false),

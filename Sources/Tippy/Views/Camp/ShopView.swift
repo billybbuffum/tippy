@@ -130,6 +130,15 @@ struct ShopItemCard: View {
                 .pixelFont(.body, 11)
                 .multilineTextAlignment(.center)
                 .lineLimit(2, reservesSpace: true)
+            if CampCatalog.grows(item.id) {
+                // It starts as a seed (spec 10).
+                Text("Grows from a seed with daily water")
+                    .pixelFont(.body, 8)
+                    .foregroundStyle(PixelPalette.leafDark)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("shop-grows-\(item.id)-label")
+            }
             HStack(spacing: 2 * u) {
                 PixelIcon.coin
                 Text("\(item.price)")

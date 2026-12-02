@@ -63,7 +63,7 @@ public enum CampCatalog {
 | `reed-cluster` | Reed cluster | water | 50 | yes | spec 05 |
 | `bench` | Log bench | ground | 60 | yes | spec 05 |
 | `string-lights` | String lights | light | 90 | yes | spec 05 |
-| `willow-arch` | Willow arch | ground | 150 | yes | spec 05 |
+| `willow-arch` | Willow (grows into the arch, spec 10) | ground | 150 | yes | spec 05 |
 | `firefly-jar` | Firefly jar | light | 0 | **no**: found on the Wander (spec 03) | spec 05 |
 
 ### Ledger additions

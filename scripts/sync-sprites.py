@@ -62,7 +62,9 @@ MANIFEST = [
     "Camp/pond-background-dusk.png",
     *[f"Camp/{item}.png" for item in (
         "lantern", "sprout", "seashell", "mushroom", "watering-can", "lily-planter", "flower-pot",
-        "stepping-stones", "reed-cluster", "bench", "string-lights", "willow-arch", "firefly-jar")],
+        "stepping-stones", "reed-cluster", "bench", "string-lights", "willow-arch", "firefly-jar",
+        # Side-path finds on the Wander (spec 07).
+        "pebble-cairn", "lily-bloom", "glow-mushrooms", "toadstool-seat")],
     *[f"Animations/{loop}.png" for loop in (
         "lantern-glow", "sprout-sway", "mushroom-bob", "watering-can-tilt", "seashell-glint",
         "string-lights-twinkle", "firefly-jar-glow", "reed-cluster-sway", "lily-planter-bob")],

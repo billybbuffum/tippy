@@ -44,8 +44,8 @@ final class RewardsModel {
 
     func coinsEarned(in week: Week) -> Int { ledger.coinsEarned(in: week) }
 
-    /// The goal bonus `week` earned, if it did.
-    func goalBonus(for week: Week) -> Award? { ledger.award(for: .weekGoal(week)) }
+    /// What her mindful moments earned in `week` (spec 12).
+    func mindfulCoins(in week: Week) -> Int { ledger.mindfulCoins(in: week) }
 
     func hasSeenRecap(for week: Week) -> Bool { ledger.hasSeenRecap(for: week) }
 

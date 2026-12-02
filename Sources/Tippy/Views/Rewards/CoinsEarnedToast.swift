@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "+8 coins", shown briefly at the top of Home after a check-in earns coins.
+/// "+5 coins", shown briefly at the top of Home after a check-in earns coins.
 /// No sound, no haptic; VoiceOver announces it (see `RewardsPresentation`).
 struct CoinsEarnedToast: View {
     let coins: Int

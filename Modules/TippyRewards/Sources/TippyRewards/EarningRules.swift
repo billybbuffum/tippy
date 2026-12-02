@@ -1,35 +1,38 @@
 import Foundation
 
-/// How many coins each fact earns, and the windows that keep old history from
-/// being farmed. `standard` is what the app uses; tests can vary it.
+/// How many coins each fact earns (spec 01, as changed by spec 12). Coins pay
+/// for honest logging and for noticing, never for how much or how little she
+/// drank: no drink-free or goal bonus, so a drink never costs her coins.
 public struct EarningRules: Hashable, Sendable {
     /// Per logged day, with drinks or drink-free.
     public var checkIn: Int
-    /// On top of the check-in, for a drink-free day.
-    public var drinkFreeBonus: Int
-    /// For a finished week within that week's goal.
-    public var weekGoalBonus: Int
+    /// A day she took a mindful moment: reflected, or said what she enjoyed about a drink.
+    public var mindfulMoment: Int
+    /// On top, when that day's longest answer runs to `longerAnswerLength` characters...
+    public var longerAnswer: Int
+    public var longerAnswerLength: Int
+    /// ...and on top of that again at `longestAnswerLength`.
+    public var longestAnswer: Int
+    public var longestAnswerLength: Int
     /// The back-fill window: a day earns only if `day >= today - backfillDays`.
     public var backfillDays: Int
-    /// A week must have been honestly logged to earn its bonus.
-    public var goalBonusMinDaysLogged: Int
-    /// Only the weeks just before the current one, this many of them, can earn a bonus.
-    public var goalBonusLookbackWeeks: Int
 
     public init(
         checkIn: Int = 5,
-        drinkFreeBonus: Int = 3,
-        weekGoalBonus: Int = 15,
-        backfillDays: Int = 7,
-        goalBonusMinDaysLogged: Int = 5,
-        goalBonusLookbackWeeks: Int = 4
+        mindfulMoment: Int = 3,
+        longerAnswer: Int = 2,
+        longerAnswerLength: Int = 40,
+        longestAnswer: Int = 3,
+        longestAnswerLength: Int = 120,
+        backfillDays: Int = 7
     ) {
         self.checkIn = checkIn
-        self.drinkFreeBonus = drinkFreeBonus
-        self.weekGoalBonus = weekGoalBonus
+        self.mindfulMoment = mindfulMoment
+        self.longerAnswer = longerAnswer
+        self.longerAnswerLength = longerAnswerLength
+        self.longestAnswer = longestAnswer
+        self.longestAnswerLength = longestAnswerLength
         self.backfillDays = backfillDays
-        self.goalBonusMinDaysLogged = goalBonusMinDaysLogged
-        self.goalBonusLookbackWeeks = goalBonusLookbackWeeks
     }
 
     public static let standard = EarningRules()

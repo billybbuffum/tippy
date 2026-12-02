@@ -201,6 +201,16 @@ public struct Journal: Hashable, Sendable {
         reflections[day] != nil || drinkNotes.values.contains { $0.answeredOn == day }
     }
 
+    /// Her words from that day's mindful moments: the day's reflection, and
+    /// what she said she enjoyed about drinks that day.
+    public func mindfulAnswers(on day: LocalDate) -> [String] {
+        let notes = entries.compactMap { entry -> String? in
+            guard let note = drinkNotes[entry.id], note.answeredOn == day else { return nil }
+            return note.answer
+        }
+        return (reflections[day].map { [$0.answer] } ?? []) + notes
+    }
+
     // MARK: Goals
 
     /// Sets the weekly goal from `week` onwards. Earlier weeks keep theirs.

@@ -107,6 +107,9 @@ public enum RecapPolicy {
 }
 ```
 
+> **Changed by spec 12:** the drink-free and week-goal bonuses below are no longer earned (awards already recorded
+> stay). Coins now pay for mindful moments instead, more for longer answers. See `12-coins-for-noticing.md`.
+
 `eligibleAwards` returns:
 - **`checkIn(d)`:** 5 coins for each logged day `d` (drinks or drink-free) with `today - 7 <= d <= today`.
 - **`drinkFree(d)`:** +3 for each drink-free day in that same window.

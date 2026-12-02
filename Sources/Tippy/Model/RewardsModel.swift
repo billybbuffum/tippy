@@ -138,6 +138,20 @@ final class RewardsModel {
         if let added { noteEarned(added.coins) }
     }
 
+    /// Grown willows arched together (spec 10).
+    var willowArches: [WillowArch] { ledger.willowArches }
+
+    /// For a shop card selling copies (the willows): the next one to buy, or
+    /// nil once she has them all; for any other item, itself if not owned.
+    func nextToBuy(inGroupOf item: CatalogItem) -> CatalogItem? {
+        CampCatalog.group(of: item.id).first { !ledger.owns($0) }.flatMap(CampCatalog.item)
+    }
+
+    /// How many of a card's copies she has.
+    func ownedCount(inGroupOf item: CatalogItem) -> Int {
+        CampCatalog.group(of: item.id).filter { ledger.owns($0) }.count
+    }
+
     /// How far a growing decoration has come.
     func growth(of itemID: String) -> PlantGrowth { ledger.growth(of: itemID) }
 

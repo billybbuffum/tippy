@@ -105,11 +105,12 @@ image pixels.
 Until these land, the app draws all of them itself, from the existing pond background and the willow-grove banner,
 on the same grids.
 
-## 8. The growing willow (spec 10)
+## 8. The growing willows (spec 10)
 
 | File | Size | Notes |
 |---|---|---|
-| `Camp/willow-seed.png`, `willow-sprout.png`, `willow-sapling.png`, `willow-young.png` | 256 | The willow's stages before it's the arch: a mound of soil with a tiny shoot, a two-leaf sprout, a thin sapling with a few drooping strands, a young willow with a small canopy. Same canvas padding as the arch, drawn so they read well at 40 %, 50 %, 66 % and 84 % of the arch's size. |
+| `Camp/willow-seed.png`, `willow-sprout.png`, `willow-sapling.png`, `willow-young.png`, `willow-full.png` | 256 | The willow's stages: a mound of soil with a tiny shoot, a two-leaf sprout, a thin sapling with a few drooping strands, a young willow with a small canopy, and a full single willow (a wide crown, long strands hanging almost to the ground). Drawn so they read well at 40 %, 50 %, 66 %, 84 % and 100 % of the full size. |
+| `Camp/willow-arch-canopy.png` | 256 wide, tileable | Optional: the leafy bridge two grown willows make when they arch together, to replace the one drawn in code. |
 
 ## Priority
 

@@ -18,8 +18,9 @@ final class CampTests: XCTestCase {
         let ids = CampCatalog.items.map(\.id)
         XCTAssertEqual(Set(ids).count, ids.count, "item IDs are unique")
         XCTAssertEqual(CampCatalog.routes.map(\.id), ["strand-pond", "strand-back"])
-        XCTAssertEqual(CampCatalog.items.count, 17)
-        XCTAssertEqual(CampCatalog.shopItems.count, 12, "the firefly jar and the four side-path finds are find-only")
+        XCTAssertEqual(CampCatalog.items.count, 19)
+        XCTAssertEqual(CampCatalog.shopItems.count, 14, "the firefly jar and the four side-path finds are find-only")
+        XCTAssertEqual(CampCatalog.shopCards.count, 12, "the three willows share one card")
         XCTAssertEqual(CampCatalog.shopItems.filter { $0.price <= 12 }.count, 3, "three starters")
         for item in CampCatalog.items {
             let somewhere = item.kind == .strand ? !CampCatalog.routes.isEmpty

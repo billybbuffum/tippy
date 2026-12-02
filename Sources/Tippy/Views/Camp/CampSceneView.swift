@@ -51,6 +51,7 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                 ForEach(placed.filter { CampLayout.depth(for: $0.spot) < lead.y }) { entry in
                     decoration(entry.item, at: entry.spot, width)
                 }
+                ForEach(arches.filter { $0.depth < lead.y }) { arch in archView(arch, width) }
                 nest()
                     .frame(width: scale.nest * width, height: scale.nest * width)
                     .position(x: CampLayout.nest.x * width, y: CampLayout.nest.y * width)
@@ -65,6 +66,7 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                 ForEach(placed.filter { CampLayout.depth(for: $0.spot) >= lead.y }) { entry in
                     decoration(entry.item, at: entry.spot, width)
                 }
+                ForEach(arches.filter { $0.depth >= lead.y }) { arch in archView(arch, width) }
                 if decorating && (showsRoutes || placingKind == .strand) {
                     ForEach(CampCatalog.routes) { route in routeTarget(route.id, width) }
                 }
@@ -92,6 +94,39 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
             .frame(width: width, height: width)
             .accessibilityHidden(true)
         }
+    }
+
+    /// Grown willows arched together (spec 10), with where they stand.
+    private struct Arch: Identifiable {
+        let left: CatalogItem
+        let right: CatalogItem
+        let leftPoint: CampPoint
+        let rightPoint: CampPoint
+        var id: String { "\(left.id)-\(right.id)" }
+        /// Drawn at the nearer tree's depth.
+        var depth: CGFloat { max(leftPoint.fractionY, rightPoint.fractionY) }
+    }
+
+    private var arches: [Arch] {
+        rewards.willowArches.compactMap { arch in
+            guard let left = CampCatalog.item(arch.left), let right = CampCatalog.item(arch.right),
+                  case .point(let leftPoint) = rewards.spot(of: arch.left),
+                  case .point(let rightPoint) = rewards.spot(of: arch.right) else { return nil }
+            return Arch(left: left, right: right, leftPoint: leftPoint, rightPoint: rightPoint)
+        }
+    }
+
+    private func archView(_ arch: Arch, _ width: CGFloat) -> some View {
+        WillowArchCanopy(
+            left: CGPoint(x: arch.leftPoint.fractionX * width, y: arch.leftPoint.fractionY * width),
+            right: CGPoint(x: arch.rightPoint.fractionX * width, y: arch.rightPoint.fractionY * width),
+            treeSize: scale.size(for: arch.left.id) * width
+        )
+        .frame(width: width, height: width)
+        .position(x: width / 2, y: width / 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Willow arch")
+        .accessibilityIdentifier("camp-arch-\(arch.id)")
     }
 
     /// A placed decoration, for the scene's lists.

@@ -87,6 +87,22 @@ final class CampScenarios: SmokeScenario {
         XCTAssertTrue(element("camp-item-willow-arch").value.map { "\($0)" }?.hasPrefix("Sapling") ?? false)
     }
 
+    /// Two grown willows side by side arch together; drag one away in decorate
+    /// mode and the arch parts (spec 10).
+    func testWillowArch() {
+        launch(seed: .willowPair)
+        screen("arched", element("camp-arch-willow-arch-willow-2"))
+        element("decorate-button").tap()
+        screen("decorating", element("camp-ground"))
+        let from = element("camp-item-willow-2").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let to = element("camp-scene").coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.62))
+        from.press(forDuration: 0.5, thenDragTo: to)
+        pause()
+        element("decorate-done-button").tap()
+        screen("apart", element("camp-item-willow-2"))
+        XCTAssertFalse(element("camp-arch-willow-arch-willow-2").exists, "too far apart to arch")
+    }
+
     /// The showpiece is out of reach with 120 coins; the starters aren't.
     func testShopNotEnough() {
         launch(seed: .coins)

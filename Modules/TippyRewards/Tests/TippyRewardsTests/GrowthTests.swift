@@ -82,4 +82,49 @@ final class GrowthTests: XCTestCase {
         let reloaded = try RewardsCodec.decode(RewardsCodec.encode(try plantedWillow()))
         XCTAssertEqual(reloaded.growth(of: "willow-arch").stage, .seed)
     }
+
+    // MARK: Three willows, and arches
+
+    func testUpToThreeWillows() throws {
+        var ledger = RewardsLedger(awards: [Award(key: .pouch("demo"), coins: 600, earnedOn: first)!])
+        XCTAssertEqual(CampCatalog.group(of: "willow-2"), ["willow-arch", "willow-2", "willow-3"])
+        for id in CampCatalog.group(of: "willow-arch") { try ledger.buy(id, at: noon) }
+        XCTAssertEqual(ledger.balance, 600 - 3 * 150, "150 each")
+        XCTAssertTrue(CampCatalog.group(of: "willow-arch").allSatisfy { CampCatalog.grows($0) })
+        XCTAssertThrowsError(try ledger.buy("willow-3", at: noon)) { XCTAssertEqual($0 as? RewardsLedger.Problem, .alreadyOwned) }
+    }
+
+    func grownWillows(at points: [String: CampPoint], youngOnes: Set<String> = []) -> RewardsLedger {
+        let ids = Array(points.keys)
+        return RewardsLedger(
+            awards: [Award(key: .pouch("demo"), coins: 600, earnedOn: first)!],
+            purchases: ids.map { Purchase(itemID: $0, price: 150, at: noon) },
+            placements: points.mapValues { .point($0) },
+            growth: Dictionary(uniqueKeysWithValues: ids.map { ($0, youngOnes.contains($0) ? PlantGrowth(waterings: 9) : .grown) })
+        )
+    }
+
+    func testTwoGrownWillowsSideBySideArch() {
+        let ledger = grownWillows(at: ["willow-arch": CampPoint(x: 70, y: 28), "willow-2": CampPoint(x: 38, y: 30)])
+        XCTAssertEqual(ledger.willowArches, [WillowArch(left: "willow-2", right: "willow-arch")])
+    }
+
+    func testNoArchWhenFarApartOrNotGrown() {
+        XCTAssertEqual(grownWillows(at: ["willow-arch": CampPoint(x: 14, y: 28), "willow-2": CampPoint(x: 110, y: 28)]).willowArches, [], "too far")
+        XCTAssertEqual(grownWillows(at: ["willow-arch": CampPoint(x: 40, y: 20), "willow-2": CampPoint(x: 70, y: 110)]).willowArches, [], "not side by side")
+        XCTAssertEqual(grownWillows(at: ["willow-arch": CampPoint(x: 40, y: 28), "willow-2": CampPoint(x: 41, y: 28)]).willowArches, [], "too close")
+        XCTAssertEqual(
+            grownWillows(at: ["willow-arch": CampPoint(x: 38, y: 28), "willow-2": CampPoint(x: 70, y: 28)], youngOnes: ["willow-2"]).willowArches,
+            [], "both must be full grown"
+        )
+    }
+
+    func testThreeInARowMakeOneArchClosestFirst() {
+        let ledger = grownWillows(at: [
+            "willow-arch": CampPoint(x: 20, y: 28),
+            "willow-2": CampPoint(x: 50, y: 28),
+            "willow-3": CampPoint(x: 72, y: 28),
+        ])
+        XCTAssertEqual(ledger.willowArches, [WillowArch(left: "willow-2", right: "willow-3")], "each willow in one arch")
+    }
 }

@@ -54,6 +54,8 @@ enum UISmokeMode {
         /// A willow planted in the camp, watered on four days (a sprout, one
         /// watering from a sapling) and thirsty today (spec 10).
         case growingWillow = "growing-willow"
+        /// Two fully grown willows side by side behind the pond, arched together (spec 10).
+        case willowPair = "willow-pair"
         /// Onboarded, nothing logged, and no Wander saved yet, so the
         /// starter egg is in the nest (every other seed has hatched it).
         case eggReady = "egg-ready"
@@ -136,7 +138,7 @@ enum UISmokeMode {
         switch seed {
         case .onboarding:
             return nil
-        case .default, .coins, .furnishedCamp, .litCamp, .growingWillow:
+        case .default, .coins, .furnishedCamp, .litCamp, .growingWillow, .willowPair:
             journal = Journal(settings: settings)
         case .midWeek:
             let monday = today.adding(days: -3)
@@ -241,6 +243,18 @@ enum UISmokeMode {
                 Award(key: .pouch("demo-\(number)"), coins: 20, earnedOn: LocalDate(year: 2026, month: 10, day: number)!)
             }
             return RewardsLedger(awards: awards)
+        case .willowPair:
+            // Fourteen pouches of 22 (308 coins), 300 spent on two willows, both grown.
+            let awards = (1...14).compactMap { number in
+                Award(key: .pouch("demo-\(number)"), coins: 22, earnedOn: LocalDate(year: 2026, month: 10, day: number)!)
+            }
+            let bought = now.addingTimeInterval(-20 * 86_400)
+            return RewardsLedger(
+                awards: awards,
+                purchases: [Purchase(itemID: "willow-arch", price: 150, at: bought), Purchase(itemID: "willow-2", price: 150, at: bought)],
+                placements: ["willow-arch": .point(CampPoint(x: 38, y: 30)), "willow-2": .point(CampPoint(x: 70, y: 28))],
+                growth: ["willow-arch": .grown, "willow-2": .grown]
+            )
         case .growingWillow:
             // Eight pouches of 22 (176 coins), 150 spent on the willow.
             let awards = (1...8).compactMap { number in
@@ -307,7 +321,7 @@ enum UISmokeMode {
         switch seed {
         case .onboarding, .eggReady:
             return nil
-        case .default, .midWeek, .oneDrink, .lastWeekDone, .coins, .furnishedCamp, .litCamp, .growingWillow:
+        case .default, .midWeek, .oneDrink, .lastWeekDone, .coins, .furnishedCamp, .litCamp, .growingWillow, .willowPair:
             let pondling = Pet(
                 id: WanderState.starterEggID,
                 speciesID: Species.pondling.id,

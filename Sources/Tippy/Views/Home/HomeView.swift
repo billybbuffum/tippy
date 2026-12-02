@@ -273,9 +273,13 @@ struct HomeView: View {
         let name = item.name.lowercased()
         let note: String
         if result.after > result.before {
-            note = result.after == .full
-                ? "The \(name) is fully grown: a willow arch!"
-                : "The \(name) grew into a \(result.after.name.lowercased())!"
+            if result.after == .full {
+                note = rewards.willowArches.contains(where: { $0.left == item.id || $0.right == item.id })
+                    ? "The \(name) is fully grown, and it's arched with the willow beside it!"
+                    : "The \(name) is fully grown! Grow another close beside it and they'll arch together."
+            } else {
+                note = "The \(name) grew into a \(result.after.name.lowercased())!"
+            }
         } else if let left = rewards.growth(of: item.id).wateringsToNextStage {
             note = "Watered! \(left == 1 ? "1 more day" : "\(left) more days") of water until it grows."
         } else {

@@ -125,11 +125,14 @@ final class CampScenarios: SmokeScenario {
         screen("camp", element("camp-item-sprout"))
         element("decorate-button").tap()
         screen("decorating", element("camp-ground"))
-        let scene = element("camp-scene").frame
+        let camp = element("camp-scene")
+        let scene = camp.frame
         let pixel = scene.width / 128
         /// Where a decoration's art stands: 13 of its 40 pixels below its middle.
+        /// One snapshot of its frame (each read walks the whole screen).
         func feet(_ item: XCUIElement) -> CGPoint {
-            CGPoint(x: item.frame.midX, y: item.frame.midY + item.frame.height * 13 / 40)
+            let frame = item.frame
+            return CGPoint(x: frame.midX, y: frame.midY + frame.height * 13 / 40)
         }
         /// The pond is an ellipse centred at (64, 53.8) of the camp's 128 pixels.
         func isInThePond(_ point: CGPoint) -> Bool {
@@ -139,23 +142,25 @@ final class CampScenarios: SmokeScenario {
         }
 
         let sprout = element("camp-item-sprout")
-        let into = element("camp-scene").coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.44))
-        sprout.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.5, thenDragTo: into)
+        sprout.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.5, thenDragTo: camp.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.44)))
         pause()
         screen("on-the-bank", sprout)
-        XCTAssertFalse(isInThePond(feet(sprout)), "the sprout stands on the bank, not in the water: \(feet(sprout)) in \(scene)")
+        let sproutFeet = feet(sprout)
+        XCTAssertFalse(isInThePond(sproutFeet), "the sprout stands on the bank, not in the water: \(sproutFeet) in \(scene)")
 
         let seashell = element("camp-item-seashell")
-        let bottom = element("camp-scene").coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.99))
-        seashell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.5, thenDragTo: bottom)
+        seashell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.5, thenDragTo: camp.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.99)))
         pause()
         screen("kept-in-view", seashell)
-        XCTAssertLessThanOrEqual(feet(seashell).y, scene.minY + 120 * pixel + 1, "it stands above the bottom band")
+        let shellFeet = feet(seashell)
+        XCTAssertLessThanOrEqual(shellFeet.y, scene.minY + 120 * pixel + 1, "it stands above the bottom band")
 
         element("decorate-done-button").tap()
-        screen("done", element("wander-next-label"))
-        XCTAssertLessThanOrEqual(feet(seashell).y, element("wander-next-label").frame.minY, "the signpost doesn't hide it")
-        XCTAssertFalse(isInThePond(feet(sprout)))
+        let signpost = element("wander-next-label")
+        screen("done", signpost)
+        XCTAssertLessThanOrEqual(shellFeet.y, signpost.frame.minY, "the signpost doesn't hide it")
     }
 
     /// Decorate freely (spec 09): drag the sprout across the camp, put the

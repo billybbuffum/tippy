@@ -178,11 +178,14 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
             }
         case .point(let point):
             let growth: PlantGrowth? = CampCatalog.grows(item.id) ? rewards.growth(of: item.id) : nil
+            let fullSize = scale.size(for: item.id) * width
+            let shift = growth.map { CampLayout.groundShift(for: $0.stage, treeSize: fullSize) } ?? 0
             PlacedDecoration(
                 item: item,
                 point: point,
-                size: scale.size(for: item.id) * width * (growth?.stage.sizeFactor ?? 1),
+                size: fullSize * (growth?.stage.sizeFactor ?? 1),
                 width: width,
+                groundShift: shift,
                 decorating: decorating && placingKind == nil,
                 animates: MotionAllowed(reduceMotion: reduceMotion).value,
                 growth: growth,
@@ -190,11 +193,11 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                 onMove: { onMoveItem(item, $0) }
             )
             if let growth, !decorating, let today, growth.isThirsty(on: today) {
-                let size = scale.size(for: item.id) * width * growth.stage.sizeFactor
+                let size = fullSize * growth.stage.sizeFactor
                 WateringCanButton { onWater(item) }
                     .accessibilityLabel("Water the \(item.name.lowercased())")
                     .accessibilityIdentifier("water-\(item.id)-button")
-                    .position(x: point.fractionX * width + size * 0.35, y: point.fractionY * width - size * 0.45 - 10)
+                    .position(x: point.fractionX * width + size * 0.35, y: point.fractionY * width + shift - size * 0.45 - 10)
             }
         }
     }
@@ -264,6 +267,9 @@ private struct PlacedDecoration: View {
     let point: CampPoint
     let size: CGFloat
     let width: CGFloat
+    /// How far below its point it's drawn: a growing plant stands where the
+    /// grown tree will (`CampLayout.groundShift`).
+    var groundShift: CGFloat = 0
     let decorating: Bool
     let animates: Bool
     /// For a growing decoration: how far it has come.
@@ -274,7 +280,7 @@ private struct PlacedDecoration: View {
     @GestureState private var drag: CGSize = .zero
 
     var body: some View {
-        let center = CGPoint(x: point.fractionX * width, y: point.fractionY * width)
+        let center = CGPoint(x: point.fractionX * width, y: point.fractionY * width + groundShift)
         ZStack {
             if decorating {
                 Circle()

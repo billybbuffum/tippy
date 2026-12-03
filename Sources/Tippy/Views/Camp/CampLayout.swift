@@ -34,6 +34,16 @@ enum CampLayout {
         routeID == "strand-back" ? CGPoint(x: 0.50, y: 0.05) : CGPoint(x: 0.50, y: 0.27)
     }
 
+    /// How far below its point a growing plant is drawn, so every stage stands
+    /// on the ground where the grown tree will (spec 10). A stage is drawn
+    /// smaller around the same middle, which would lift its mound higher, off
+    /// the bank and over the water; this sets it back down, and the plant
+    /// grows upward from its spot. The placement rules check the grown tree's
+    /// footprint, so they hold for every stage.
+    static func groundShift(for stage: GrowthStage, treeSize: CGFloat) -> CGFloat {
+        (1 - stage.sizeFactor) * treeSize * CGFloat(Footprint.willow.base) / CGFloat(Footprint.willow.size)
+    }
+
     /// A decoration's drawn size; a willow is the one showpiece drawn larger.
     static func size(for itemID: String) -> CGFloat { CampCatalog.grows(itemID) ? 0.26 : 0.16 }
 

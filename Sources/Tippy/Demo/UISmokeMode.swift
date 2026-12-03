@@ -40,7 +40,7 @@ enum UISmokeMode {
         case oneDrink = "one-drink"
         /// Last week (Nov 9–15) logged on 6 of 7 days, 10 drinks against a goal of 14,
         /// Wednesday drink-free with a reflection. The ledger already holds those days'
-        /// check-in and drink-free awards (as if synced live), not the week-goal bonus.
+        /// check-in and mindful-moment awards (as if synced live): 33 coins.
         /// The recap not seen yet; this week empty; the reminder already offered.
         case lastWeekDone = "last-week-done"
         /// The `default` seed plus 120 coins (synthetic awards). Spec 02 uses it.
@@ -322,8 +322,7 @@ enum UISmokeMode {
             )
         case .lastWeekDone:
             // As if the app had synced on each day of last week as she logged it:
-            // every check-in and drink-free award, but not the week's goal bonus,
-            // which only becomes due once the week is over.
+            // every check-in, and the reflection's mindful moment.
             guard let seeded = journal(for: seed) else { return nil }
             let lastWeek = seeded.week(containing: LocalDate(now, calendar: calendar)).previous
             var ledger = RewardsLedger()

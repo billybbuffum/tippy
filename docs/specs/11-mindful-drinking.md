@@ -82,6 +82,11 @@ This is now a repo rule (CLAUDE.md): **never shame drinking; only encourage mind
   - `morning-question`: answered in the morning;
   - `log-drink` now saves its moment for the morning.
 
+## Coins
+
+Spec 12 follows this one: coins pay for logging and mindful moments (more for longer answers), with no drink-free or
+goal bonus.
+
 ## Art
 
 The `concerned` and `okay` poses (spec 05) are no longer used. Don't draw new ones. If a sleepy pose is ever wanted,

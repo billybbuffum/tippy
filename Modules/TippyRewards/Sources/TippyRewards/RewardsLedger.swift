@@ -141,6 +141,11 @@ public struct RewardsLedger: Hashable, Sendable {
 
     /// Daily awards belong to their logged date; a goal bonus belongs to the
     /// same reward week even after switching the calendar's first weekday.
+    /// Coins her mindful moments earned in `week` (part of `coinsEarned(in:)`).
+    public func mindfulCoins(in week: Week) -> Int {
+        awards.values.filter { $0.key.isMindful && week.contains($0.earnedOn) }.reduce(0) { $0 + $1.coins }
+    }
+
     public func coinsEarned(in week: Week) -> Int {
         awards.values.filter { award in
             if let recorded = RewardWeek.week(for: award.key) {

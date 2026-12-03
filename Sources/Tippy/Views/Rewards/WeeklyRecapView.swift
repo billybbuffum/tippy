@@ -3,7 +3,7 @@ import TippyModeration
 import TippyRewards
 
 /// The short, warm look back at a finished week: its total against that week's
-/// goal, the days, the coins (with the goal bonus if it was earned), her
+/// goal, the days, the coins (with what her mindful moments earned), her
 /// reflections, and an optional idea for the week ahead. Neutral numbers; the
 /// pet is never sad here.
 struct WeeklyRecapView: View {
@@ -38,7 +38,7 @@ struct WeeklyRecapView: View {
                     PetView(mood: .thriving, species: wander.activeSpecies)
                         .frame(width: 120, height: 120)
                         .frame(maxWidth: .infinity)
-                    RecapNumbers(summary: summary, coins: rewards.coinsEarned(in: week), bonus: rewards.goalBonus(for: week))
+                    RecapNumbers(summary: summary, coins: rewards.coinsEarned(in: week), mindfulCoins: rewards.mindfulCoins(in: week))
                     RecapReflections(week: week)
                     PixelSection(title: "One thing to try next week") {
                         TextField("Optional", text: $idea, axis: .vertical)
@@ -61,7 +61,7 @@ struct WeeklyRecapView: View {
 private struct RecapNumbers: View {
     let summary: WeekSummary
     let coins: Int
-    let bonus: Award?
+    let mindfulCoins: Int
 
     var body: some View {
         PixelSection(title: nil) {
@@ -72,11 +72,11 @@ private struct RecapNumbers: View {
                 VStack(alignment: .leading, spacing: PixelGrid.uiPoint) {
                     Text("\(coins.coinsText) earned")
                         .accessibilityIdentifier("recap-coins-label")
-                    if let bonus {
-                        Text("+\(bonus.coins) for staying within your goal")
+                    if mindfulCoins > 0 {
+                        Text("\(mindfulCoins) of them for your mindful moments")
                             .pixelFont(.body, 9)
                             .foregroundStyle(PixelPalette.tealDark)
-                            .accessibilityIdentifier("recap-goal-bonus-label")
+                            .accessibilityIdentifier("recap-mindful-coins-label")
                     }
                 }
             }

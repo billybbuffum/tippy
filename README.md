@@ -130,7 +130,7 @@ Demo mode is the `-ui-smoke` launch argument, honoured only on the simulator (`S
 | `onboarding` | first launch |
 | `mid-week` | 3 beers Monday, 3 Tuesday, Wednesday drink-free with a reflection, today not logged, reminder not offered yet |
 | `one-drink` | one beer logged today, nothing else |
-| `last-week-done` | last week (Nov 9–15) logged 6 of 7 days, 10 drinks against 14, one reflection; its day coins earned, goal bonus not yet; recap not seen; this week empty |
+| `last-week-done` | last week (Nov 9–15) logged 6 of 7 days, 10 drinks against 14, one reflection; its day coins earned (33, the reflection's 3 included); recap not seen; this week empty |
 | `coins` | `default` plus 120 coins (synthetic awards) |
 | `furnished-camp` | 60 coins; lantern, sprout, seashell and lily planter placed in the camp, the mushroom in storage |
 | `lit-camp` | `furnished-camp` plus string lights strung across the pond, shining the standard way |

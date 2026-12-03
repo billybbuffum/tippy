@@ -285,9 +285,11 @@ struct HomeView: View {
         let note: String
         if result.after > result.before {
             if result.after == .full {
+                // An arch that's just formed is celebrated; one that could
+                // form is left for her to find (the willows lean in instead).
                 note = rewards.willowArches.contains(where: { $0.left == item.id || $0.right == item.id })
                     ? "The \(name) is fully grown, and it's arched with the willow beside it!"
-                    : "The \(name) is fully grown! Grow another close beside it and they'll arch together."
+                    : "The \(name) is fully grown!"
             } else {
                 note = "The \(name) grew into a \(result.after.name.lowercased())!"
             }

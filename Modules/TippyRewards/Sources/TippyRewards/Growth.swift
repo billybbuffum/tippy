@@ -87,6 +87,17 @@ extension CampGeometry {
     public static let archSpan = 40...64
     /// How far apart they may be up and down.
     public static let archRise = 12
+    /// How far apart two willows may stand, side to side, and still reach for
+    /// each other: they lean together across this gap (spec 10).
+    public static let reachSpan = 40...100
+    /// How far apart they may be up and down to reach.
+    public static let reachRise = 24
+}
+
+/// Which way a willow leans, reaching for another.
+public enum WillowLean: Int, Hashable, Sendable {
+    case left = -1
+    case right = 1
 }
 
 extension RewardsLedger {
@@ -116,5 +127,36 @@ extension RewardsLedger {
             arches.append(pair.arch)
         }
         return arches
+    }
+
+    /// Willows big enough to reach (young or grown) that stand side by side
+    /// within reach of another, not arched yet, and which way each leans:
+    /// towards the nearest such willow (spec 10). It's the hint, never told,
+    /// that they want to grow together: a young pair close enough leans in
+    /// and arches once both are grown; a grown pair a little too far apart
+    /// leans in until she moves them closer. Arched willows stand straight.
+    public var willowLeans: [String: WillowLean] {
+        let arched = Set(willowArches.flatMap { [$0.left, $0.right] })
+        let reaching: [(id: String, point: CampPoint)] = placements.compactMap { id, spot in
+            guard CampCatalog.grows(id), growth(of: id).stage >= .young, !arched.contains(id),
+                  case .point(let point) = spot else { return nil }
+            return (id, point)
+        }.sorted { $0.id < $1.id }
+        var leans: [String: WillowLean] = [:]
+        for willow in reaching {
+            let partners = reaching.filter { other in
+                other.id != willow.id
+                    && CampGeometry.reachSpan.contains(abs(other.point.x - willow.point.x))
+                    && abs(other.point.y - willow.point.y) <= CampGeometry.reachRise
+            }
+            func distance(_ other: (id: String, point: CampPoint)) -> Int {
+                let dx = other.point.x - willow.point.x
+                let dy = other.point.y - willow.point.y
+                return dx * dx + dy * dy
+            }
+            guard let nearest = partners.min(by: { (distance($0), $0.id) < (distance($1), $1.id) }) else { continue }
+            leans[willow.id] = nearest.point.x < willow.point.x ? .left : .right
+        }
+        return leans
     }
 }

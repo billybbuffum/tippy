@@ -39,6 +39,7 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
+            let leans = rewards.willowLeans
             let placed = rewards.placed
                 .map { Entry(item: $0.item, spot: $0.spot) }
                 .sorted { CampLayout.depth(for: $0.spot) < CampLayout.depth(for: $1.spot) }
@@ -49,7 +50,7 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                     ground(width)
                 }
                 ForEach(placed.filter { CampLayout.depth(for: $0.spot) < lead.y }) { entry in
-                    decoration(entry.item, at: entry.spot, width)
+                    decoration(entry.item, at: entry.spot, width, lean: leans[entry.item.id])
                 }
                 ForEach(arches.filter { $0.depth < lead.y }) { arch in archView(arch, width) }
                 nest()
@@ -64,7 +65,7 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                         .position(x: CampLayout.companion.x * width, y: CampLayout.companion.y * width)
                 }
                 ForEach(placed.filter { CampLayout.depth(for: $0.spot) >= lead.y }) { entry in
-                    decoration(entry.item, at: entry.spot, width)
+                    decoration(entry.item, at: entry.spot, width, lean: leans[entry.item.id])
                 }
                 ForEach(arches.filter { $0.depth >= lead.y }) { arch in archView(arch, width) }
                 if decorating && (showsRoutes || placingKind == .strand) {
@@ -157,7 +158,7 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
     }
 
     @ViewBuilder
-    private func decoration(_ item: CatalogItem, at spot: CampSpot, _ width: CGFloat) -> some View {
+    private func decoration(_ item: CatalogItem, at spot: CampSpot, _ width: CGFloat, lean: WillowLean? = nil) -> some View {
         switch spot {
         case .route(let routeID):
             if let route = CampLayout.strand(for: routeID) {
@@ -189,6 +190,7 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                 decorating: decorating && placingKind == nil,
                 animates: MotionAllowed(reduceMotion: reduceMotion).value,
                 growth: growth,
+                lean: lean,
                 onTap: { onTapItem(item) },
                 onMove: { onMoveItem(item, $0) }
             )
@@ -274,6 +276,8 @@ private struct PlacedDecoration: View {
     let animates: Bool
     /// For a growing decoration: how far it has come.
     var growth: PlantGrowth?
+    /// For a willow reaching for another: which way it leans.
+    var lean: WillowLean?
     let onTap: () -> Void
     let onMove: (CampPoint) -> Void
 
@@ -289,7 +293,7 @@ private struct PlacedDecoration: View {
                     .frame(width: size * 0.8, height: size * 0.8)
             }
             if let growth {
-                GrowingPlant(item: item, stage: growth.stage, animates: animates && !decorating)
+                GrowingPlant(item: item, stage: growth.stage, animates: animates && !decorating, lean: lean)
                     .frame(width: size, height: size)
             } else {
                 DecorationSprite(item: item, animates: animates && !decorating)
@@ -321,8 +325,10 @@ private struct PlacedDecoration: View {
     /// "Sapling, 3 waterings to the next stage", "Willow arch".
     private var growthDescription: String {
         guard let growth else { return "" }
-        guard let left = growth.wateringsToNextStage else { return growth.stage.name }
-        return "\(growth.stage.name), \(left == 1 ? "1 watering" : "\(left) waterings") to the next stage"
+        // What a sighted player sees: the tree leaning towards the other.
+        let reaching = lean.map { ", leaning towards the willow on the \($0 == .left ? "left" : "right")" } ?? ""
+        guard let left = growth.wateringsToNextStage else { return growth.stage.name + reaching }
+        return "\(growth.stage.name)\(reaching), \(left == 1 ? "1 watering" : "\(left) waterings") to the next stage"
     }
 
     private var moveGesture: some Gesture {

@@ -42,6 +42,8 @@ class SmokeScenario: XCTestCase {
         case growingWillow = "growing-willow"
         /// Two grown willows side by side, arched together.
         case willowPair = "willow-pair"
+        /// Two grown willows a little too far apart to arch, leaning together.
+        case willowsApart = "willows-apart"
         /// Onboarded, nothing logged, the starter egg in the nest (every
         /// other seed has hatched the pondling already).
         case eggReady = "egg-ready"

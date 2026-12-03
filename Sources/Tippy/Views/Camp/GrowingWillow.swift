@@ -34,15 +34,46 @@ struct GrowingPlant: View {
     let item: CatalogItem
     let stage: GrowthStage
     var animates = false
+    /// Reaching for another willow (spec 10): a young or grown tree leans
+    /// that way from its foot, pulsing slowly when motion is allowed.
+    var lean: WillowLean?
+
+    /// How far the crown leans, in the plant's 32 cells: 2, reaching to 3.
+    private static let leanCells: CGFloat = 2
 
     var body: some View {
+        if let lean, stage >= .young, animates {
+            // A slow reach: further, then back, never quite upright.
+            TimelineView(.periodic(from: .now, by: 0.9)) { timeline in
+                let reaching = Int(timeline.date.timeIntervalSinceReferenceDate / 0.9).isMultiple(of: 2)
+                drawing(tilt: CGFloat(lean.rawValue) * (Self.leanCells + (reaching ? 1 : 0)))
+            }
+        } else {
+            drawing(tilt: lean.map { stage >= .young ? CGFloat($0.rawValue) * Self.leanCells : 0 } ?? 0)
+        }
+    }
+
+    /// The plant, its rows above the soil shifted sideways by up to `tilt`
+    /// cells at the crown: a pixel lean from the foot of the trunk.
+    @ViewBuilder
+    private func drawing(tilt: CGFloat) -> some View {
         if SpriteLibrary.image(stage.spritePath) != nil {
+            // Drawn stage art (spec 05) doesn't lean yet.
             SpriteImage(path: stage.spritePath)
         } else {
             Canvas { context, size in
                 let px = size.width / 32
+                /// The soil mound's top row: nothing below it leans.
+                let ground: CGFloat = 26
                 func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ color: Color) {
-                    context.fill(Path(CGRect(x: x * px, y: y * px, width: w * px, height: h * px)), with: .color(color))
+                    guard tilt != 0 else {
+                        context.fill(Path(CGRect(x: x * px, y: y * px, width: w * px, height: h * px)), with: .color(color))
+                        return
+                    }
+                    for row in stride(from: y, to: y + h, by: 1) {
+                        let shift = (tilt * max(ground - row, 0) / (ground - 3)).rounded()
+                        context.fill(Path(CGRect(x: (x + shift) * px, y: row * px, width: w * px, height: px)), with: .color(color))
+                    }
                 }
                 let leaf = Color(red: 0.47, green: 0.72, blue: 0.38)
                 let leafDark = Color(red: 0.3, green: 0.52, blue: 0.27)

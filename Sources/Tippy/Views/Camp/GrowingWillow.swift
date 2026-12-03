@@ -138,9 +138,17 @@ struct WillowArchCanopy: View {
     let left: CGPoint
     let right: CGPoint
     let treeSize: CGFloat
+    /// How far the canvas reaches above the camp square, in points: the
+    /// points above are measured from the square's top, not the canvas's.
+    var headroom: CGFloat = 0
+
+    /// The band above the camp square the arch may rise into, as a fraction
+    /// of the square: 24 art pixels, a whole number of the willow's cells.
+    static let headroomFraction: CGFloat = 24 / 128
 
     var body: some View {
         Canvas { context, _ in
+            context.translateBy(x: 0, y: headroom)
             let px = treeSize / 32
             func cell(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ color: Color) {
                 context.fill(Path(CGRect(x: (x / px).rounded(.down) * px, y: (y / px).rounded(.down) * px, width: w * px, height: h * px)), with: .color(color))

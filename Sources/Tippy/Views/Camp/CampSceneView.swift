@@ -73,7 +73,7 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: scale == .framed ? 24 : 0))
+        .clippedToWindow(scale == .framed)
     }
 
     @ViewBuilder
@@ -117,13 +117,17 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
     }
 
     private func archView(_ arch: Arch, _ width: CGFloat) -> some View {
-        WillowArchCanopy(
+        // Drawn over the camp square and a band above it: willows on the far
+        // bank reach over the top edge, and the arch rises higher still.
+        let headroom = WillowArchCanopy.headroomFraction * width
+        return WillowArchCanopy(
             left: CGPoint(x: arch.leftPoint.fractionX * width, y: arch.leftPoint.fractionY * width),
             right: CGPoint(x: arch.rightPoint.fractionX * width, y: arch.rightPoint.fractionY * width),
-            treeSize: scale.size(for: arch.left.id) * width
+            treeSize: scale.size(for: arch.left.id) * width,
+            headroom: headroom
         )
-        .frame(width: width, height: width)
-        .position(x: width / 2, y: width / 2)
+        .frame(width: width, height: width + headroom)
+        .position(x: width / 2, y: (width - headroom) / 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Willow arch")
         .accessibilityIdentifier("camp-arch-\(arch.id)")
@@ -234,6 +238,20 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
         .stroke(Color.white.opacity(0.8), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [4, 5]))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// The framed camp is a rounded window; the full-screen world isn't
+    /// clipped, so what stands near its edges (a willow's crown over the
+    /// treeline) is drawn whole.
+    @ViewBuilder
+    func clippedToWindow(_ isWindow: Bool) -> some View {
+        if isWindow {
+            clipShape(RoundedRectangle(cornerRadius: 24))
+        } else {
+            self
+        }
     }
 }
 

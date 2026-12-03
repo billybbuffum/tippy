@@ -137,7 +137,7 @@ struct SlotSheet: View {
             guard !rewards.campIsFull else { return [] }
             // What fits within a short nudge of the tap (placing nudges it the rest).
             return rewards.storedItems().filter { item in
-                guard item.kind != .strand, let nearest = CampGeometry.nearestAllowed(item.kind, to: point) else { return false }
+                guard item.kind != .strand, let nearest = CampGeometry.nearestAllowed(item, to: point) else { return false }
                 return abs(nearest.x - point.x) + abs(nearest.y - point.y) <= 16
             }
         }

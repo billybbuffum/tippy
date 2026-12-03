@@ -51,9 +51,14 @@ enum CampLayout {
         /// The camp as a framed window (before spec 06).
         static let framed = Scale(item: 0.16, showpiece: 0.26, pet: CampLayout.petSize, nest: CampLayout.nestSize, slotTarget: CampLayout.slotTargetSize, companion: 0.26)
         /// The camp as the full-screen world (spec 06): sprites on the world grid,
-        /// decorations at 40 of the pond's 128 art pixels, the pet at 64 and a
-        /// companion at 48.
-        static let immersive = Scale(item: 40 / 128, showpiece: 48 / 128, pet: 64 / 128, nest: 40 / 128, slotTarget: 0.22, companion: 48 / 128)
+        /// decorations at their footprint's size (40 of the pond's 128 art
+        /// pixels, a willow 48: the placement rules judge what's drawn), the
+        /// pet at 64 and a companion at 48.
+        static let immersive = Scale(
+            item: CGFloat(Footprint.decoration.size) / CGFloat(CampGeometry.grid),
+            showpiece: CGFloat(Footprint.willow.size) / CGFloat(CampGeometry.grid),
+            pet: 64 / 128, nest: 40 / 128, slotTarget: 0.22, companion: 48 / 128
+        )
     }
 
     /// The quiet loop a decoration plays when motion is allowed (Assets/Sprites/README.md).

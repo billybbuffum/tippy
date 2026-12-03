@@ -24,7 +24,7 @@ final class CampTests: XCTestCase {
         XCTAssertEqual(CampCatalog.shopItems.filter { $0.price <= 12 }.count, 3, "three starters")
         for item in CampCatalog.items {
             let somewhere = item.kind == .strand ? !CampCatalog.routes.isEmpty
-                : CampGeometry.suggestedPoint(for: item.kind, avoiding: []) != nil
+                : CampGeometry.suggestedPoint(for: item.kind, footprint: .of(item.id), avoiding: []) != nil
             XCTAssertTrue(somewhere, "\(item.id) has somewhere to go")
             XCTAssertEqual(item.inShop, item.price > 0, "\(item.id): shop items have a price, finds don't")
         }
@@ -110,7 +110,7 @@ final class CampTests: XCTestCase {
         // A ground item dropped in the pond lands on its shore.
         guard case .point(let shore) = try ledger.place("sprout", at: point(64, 54)) else { return XCTFail("not a point") }
         XCTAssertTrue(CampGeometry.allows(.ground, at: shore))
-        XCTAssertFalse(CampGeometry.inPond(shore, margin: 1.15))
+        XCTAssertTrue(CampGeometry.standsOnDryGround(shore), "its feet are on the bank, not in the water")
         // Dropped on the pet, it moves out of the pet's way.
         guard case .point(let clear) = try ledger.place("sprout", at: point(64, 90)) else { return XCTFail("not a point") }
         XCTAssertFalse(CampGeometry.inKeepClear(clear))
@@ -120,6 +120,55 @@ final class CampTests: XCTestCase {
         // Outside the camp's edges it comes back in.
         guard case .point(let inside) = try ledger.place("sprout", at: point(0, 128)) else { return XCTFail("not a point") }
         XCTAssertTrue(CampGeometry.allows(.ground, at: inside))
+    }
+
+    /// The rules judge what's drawn: a sprout whose middle is on the grass
+    /// just above the pond stands with its feet in the water, so it steps up
+    /// onto the bank.
+    func testAPlantStandsOnTheBankNotWithItsFeetInTheWater() throws {
+        let edge = CampPoint(x: 40, y: 30)
+        XCTAssertFalse(CampGeometry.inPond(edge, margin: 1.15), "its middle is on the grass")
+        XCTAssertFalse(CampGeometry.standsOnDryGround(edge), "but its feet, 13 pixels lower, are in the water")
+        XCTAssertFalse(CampGeometry.allows(.ground, at: edge))
+        var ledger = ledger(coins: 60)
+        try ledger.buy("sprout", at: noon)
+        guard case .point(let placed) = try ledger.place("sprout", at: .point(edge)) else { return XCTFail("not a point") }
+        XCTAssertTrue(CampGeometry.standsOnDryGround(placed))
+        XCTAssertLessThan(placed.y, edge.y, "it steps back onto the far bank")
+        // Lights stand on the ground too.
+        XCTAssertFalse(CampGeometry.allows(.light, at: edge))
+    }
+
+    /// A willow is bigger, and stands on a mound further below its middle: it
+    /// needs more of the bank than a sprout does.
+    func testAWillowStandsOnTheBank() throws {
+        let behindThePond = CampPoint(x: 34, y: 30)
+        XCTAssertTrue(CampGeometry.allows(.ground, at: CampPoint(x: 34, y: 14)), "a sprout fits here")
+        XCTAssertFalse(CampGeometry.allows(.ground, at: behindThePond, footprint: .willow), "its mound would be in the water")
+        XCTAssertTrue(CampGeometry.allows(.ground, at: CampPoint(x: 34, y: 20), footprint: .willow), "on the far bank")
+        XCTAssertEqual(Footprint.of("willow-2"), .willow)
+        XCTAssertEqual(Footprint.of("sprout"), .decoration)
+        var ledger = ledger(coins: 150)
+        try ledger.buy("willow-arch", at: noon)
+        guard case .point(let placed) = try ledger.place("willow-arch", at: .point(behindThePond)) else { return XCTFail("not a point") }
+        XCTAssertTrue(CampGeometry.standsOnDryGround(placed, footprint: .willow))
+        guard case .point(let suggested) = try ledger.placeSuggested("willow-arch") else { return XCTFail("not a point") }
+        XCTAssertTrue(CampGeometry.allows(.ground, at: suggested, footprint: .willow))
+    }
+
+    /// Everything drawn stays on screen: nothing stands in the bottom band the
+    /// signpost covers on small phones, or is cut off at the sides.
+    func testNothingIsDrawnPastTheEdges() throws {
+        XCTAssertFalse(CampGeometry.allows(.ground, at: CampPoint(x: 14, y: 112)), "its feet would be under the signpost")
+        XCTAssertTrue(CampGeometry.allows(.ground, at: CampPoint(x: 14, y: 107)))
+        XCTAssertFalse(CampGeometry.allows(.ground, at: CampPoint(x: 10, y: 80)), "cut off at the left")
+        XCTAssertFalse(CampGeometry.allows(.ground, at: CampPoint(x: 120, y: 80)), "cut off at the right")
+        XCTAssertFalse(CampGeometry.allows(.light, at: CampPoint(x: 18, y: 10)), "its top would be under the HUD")
+        var ledger = ledger(coins: 60)
+        try ledger.buy("mushroom", at: noon)
+        guard case .point(let placed) = try ledger.place("mushroom", at: .point(CampPoint(x: 20, y: 124))) else { return XCTFail("not a point") }
+        XCTAssertTrue(CampGeometry.isDrawnOnScreen(placed))
+        XCTAssertLessThanOrEqual(placed.y + Footprint.decoration.base, 120)
     }
 
     func testNudgingIsDeterministic() {
@@ -203,7 +252,7 @@ final class CampTests: XCTestCase {
         """#
         let ledger = try RewardsCodec.decode(Data(json.utf8))
         XCTAssertEqual(ledger.spot(of: "lantern"), point(18, 23), "where light-1 was")
-        XCTAssertEqual(ledger.spot(of: "sprout"), point(13, 79), "where ground-1 was")
+        XCTAssertEqual(ledger.spot(of: "sprout"), point(14, 79), "where ground-1 was, a pixel in so its leaves aren't cut off at the edge")
         XCTAssertEqual(ledger.spot(of: "lily-planter"), point(49, 51), "where water-1 was")
         XCTAssertNil(ledger.spot(of: "seashell"), "an unknown spot (and an item not owned) is dropped")
         XCTAssertEqual(ledger.placements.count, 3)
@@ -216,13 +265,14 @@ final class CampTests: XCTestCase {
             purchases: purchases,
             placements: [
                 "lantern": point(18, 23),            // fine
-                "sprout": point(64, 54),             // in the pond: nudged to the shore
+                "sprout": point(40, 30),             // feet in the pond: nudged onto the bank
                 "mushroom": point(10, 30),           // not owned: dropped
             ]
         )
         XCTAssertEqual(ledger.spot(of: "lantern"), point(18, 23))
         guard case .point(let sprout) = ledger.spot(of: "sprout") else { return XCTFail("the sprout was dropped") }
         XCTAssertTrue(CampGeometry.allows(.ground, at: sprout))
+        XCTAssertNotEqual(sprout, CampPoint(x: 40, y: 30), "a camp saved under the old rules is fixed when it loads")
         XCTAssertNil(ledger.spot(of: "mushroom"))
         XCTAssertEqual(ledger.balance, 28, "purchases stay as history")
     }

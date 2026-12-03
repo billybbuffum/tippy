@@ -208,7 +208,7 @@ public struct RewardsLedger: Hashable, Sendable {
             guard id != itemID, case .point(let point) = spot else { return nil }
             return point
         }
-        guard let point = CampGeometry.suggestedPoint(for: item.kind, avoiding: taken) else { throw Problem.wrongSlotKind }
+        guard let point = CampGeometry.suggestedPoint(for: item.kind, footprint: .of(item.id), avoiding: taken) else { throw Problem.wrongSlotKind }
         return try place(itemID, at: .point(point))
     }
 
@@ -272,7 +272,7 @@ public struct RewardsLedger: Hashable, Sendable {
             guard item.kind == .strand, CampCatalog.route(id) != nil else { return nil }
             return spot
         case .point(let point):
-            guard item.kind != .strand, let allowed = CampGeometry.nearestAllowed(item.kind, to: point) else { return nil }
+            guard item.kind != .strand, let allowed = CampGeometry.nearestAllowed(item, to: point) else { return nil }
             return .point(allowed)
         }
     }

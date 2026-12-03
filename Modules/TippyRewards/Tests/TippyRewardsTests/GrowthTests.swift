@@ -120,6 +120,44 @@ final class GrowthTests: XCTestCase {
         )
     }
 
+    /// Grown willows a little too far apart to arch lean towards each other:
+    /// the hint, never told, that closer they'd grow together.
+    func testGrownWillowsTooFarToArchLeanTogether() {
+        let ledger = grownWillows(at: ["willow-arch": CampPoint(x: 22, y: 24), "willow-2": CampPoint(x: 104, y: 22)])
+        XCTAssertEqual(ledger.willowArches, [])
+        XCTAssertEqual(ledger.willowLeans, ["willow-arch": .right, "willow-2": .left])
+    }
+
+    /// Young willows close enough lean in already; once both are grown they
+    /// arch, and arched willows stand straight.
+    func testYoungWillowsLeanInThenArch() {
+        let young = PlantGrowth(waterings: GrowthStage.young.waterings)
+        let points = ["willow-arch": CampPoint(x: 34, y: 20), "willow-2": CampPoint(x: 88, y: 19)]
+        let ledger = RewardsLedger(
+            awards: [Award(key: .pouch("demo"), coins: 600, earnedOn: first)!],
+            purchases: points.keys.map { Purchase(itemID: $0, price: 150, at: noon) },
+            placements: points.mapValues { .point($0) },
+            growth: ["willow-arch": young, "willow-2": young]
+        )
+        XCTAssertEqual(ledger.willowArches, [])
+        XCTAssertEqual(ledger.willowLeans, ["willow-arch": .right, "willow-2": .left])
+        XCTAssertEqual(grownWillows(at: points).willowLeans, [:], "grown, they arch and stand straight")
+    }
+
+    /// Too small, too far, or not side by side: no lean.
+    func testNoLeanWhenSmallFarOrNotSideBySide() {
+        let sapling = PlantGrowth(waterings: GrowthStage.sapling.waterings)
+        let points = ["willow-arch": CampPoint(x: 34, y: 20), "willow-2": CampPoint(x: 88, y: 19)]
+        let small = RewardsLedger(
+            awards: [Award(key: .pouch("demo"), coins: 600, earnedOn: first)!],
+            purchases: points.keys.map { Purchase(itemID: $0, price: 150, at: noon) },
+            placements: points.mapValues { .point($0) },
+            growth: ["willow-arch": sapling, "willow-2": .grown]
+        )
+        XCTAssertEqual(small.willowLeans, [:], "a sapling is too small to reach, and the grown one has no one to reach for")
+        XCTAssertEqual(grownWillows(at: ["willow-arch": CampPoint(x: 22, y: 24), "willow-2": CampPoint(x: 37, y: 81)]).willowLeans, [:], "not side by side")
+    }
+
     func testThreeInARowMakeOneArchClosestFirst() {
         let ledger = grownWillows(at: [
             "willow-arch": CampPoint(x: 19, y: 26),

@@ -136,6 +136,7 @@ Demo mode is the `-ui-smoke` launch argument, honoured only on the simulator (`S
 | `lit-camp` | `furnished-camp` plus string lights strung across the pond, shining the standard way |
 | `growing-willow` | a willow planted in the camp, watered on four days (a sprout, one watering from a sapling), thirsty today |
 | `willow-pair` | two fully grown willows side by side behind the pond, arched together |
+| `willows-apart` | two fully grown willows behind the pond, a little too far apart to arch, leaning towards each other |
 | `evening-drink` | 3 beers Monday to Wednesday and one tonight: past the week's pace (spec 11) |
 | `morning-question` | a wine last night she asked to be asked about this morning; today not logged |
 | `egg-ready` | set up, nothing logged, no Wander saved yet: the starter egg is in the nest |

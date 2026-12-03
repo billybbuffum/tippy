@@ -141,6 +141,9 @@ final class RewardsModel {
     /// Grown willows arched together (spec 10).
     var willowArches: [WillowArch] { ledger.willowArches }
 
+    /// Willows reaching for each other, and which way each leans (spec 10).
+    var willowLeans: [String: WillowLean] { ledger.willowLeans }
+
     /// For a shop card selling copies (the willows): the next one to buy, or
     /// nil once she has them all; for any other item, itself if not owned.
     func nextToBuy(inGroupOf item: CatalogItem) -> CatalogItem? {

@@ -132,8 +132,9 @@ struct ShopItemCard: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(2, reservesSpace: true)
             if CampCatalog.grows(item.id) {
-                // It starts as a seed, and two grown side by side arch (spec 10).
-                Text("Grows from a seed with daily water. Two side by side grow into an arch.")
+                // It starts as a seed. What two grown willows do is hers to
+                // discover, never told (spec 10).
+                Text("Grows from a seed with daily water.")
                     .pixelFont(.body, 8)
                     .foregroundStyle(PixelPalette.leafDark)
                     .multilineTextAlignment(.center)

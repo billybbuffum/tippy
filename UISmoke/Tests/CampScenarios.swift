@@ -87,6 +87,24 @@ final class CampScenarios: SmokeScenario {
         XCTAssertTrue(element("camp-item-willow-arch").value.map { "\($0)" }?.hasPrefix("Sapling") ?? false)
     }
 
+    /// Two grown willows a little too far apart lean towards each other, the
+    /// only hint (spec 10); dragged closer, they arch.
+    func testWillowsReach() {
+        launch(seed: .willowsApart)
+        let right = element("camp-item-willow-2")
+        screen("reaching", right)
+        XCTAssertTrue("\(right.value ?? "")".contains("leaning towards the willow on the left"), "\(String(describing: right.value))")
+        XCTAssertFalse(element("camp-arch-willow-arch-willow-2").exists)
+        element("decorate-button").tap()
+        screen("decorating", element("camp-ground"))
+        right.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.5, thenDragTo: element("camp-scene").coordinate(withNormalizedOffset: CGVector(dx: 0.61, dy: 0.14)))
+        pause()
+        element("decorate-done-button").tap()
+        screen("arched", element("camp-arch-willow-arch-willow-2"))
+        XCTAssertFalse("\(right.value ?? "")".contains("leaning"), "arched willows stand straight")
+    }
+
     /// Two grown willows side by side arch together; drag one away in decorate
     /// mode and the arch parts (spec 10).
     func testWillowArch() {

@@ -73,7 +73,7 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: scale == .framed ? 24 : 0))
+        .clippedToWindow(scale == .framed)
     }
 
     @ViewBuilder
@@ -117,13 +117,17 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
     }
 
     private func archView(_ arch: Arch, _ width: CGFloat) -> some View {
-        WillowArchCanopy(
+        // Drawn over the camp square and a band above it: willows on the far
+        // bank reach over the top edge, and the arch rises higher still.
+        let headroom = WillowArchCanopy.headroomFraction * width
+        return WillowArchCanopy(
             left: CGPoint(x: arch.leftPoint.fractionX * width, y: arch.leftPoint.fractionY * width),
             right: CGPoint(x: arch.rightPoint.fractionX * width, y: arch.rightPoint.fractionY * width),
-            treeSize: scale.size(for: arch.left.id) * width
+            treeSize: scale.size(for: arch.left.id) * width,
+            headroom: headroom
         )
-        .frame(width: width, height: width)
-        .position(x: width / 2, y: width / 2)
+        .frame(width: width, height: width + headroom)
+        .position(x: width / 2, y: (width - headroom) / 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Willow arch")
         .accessibilityIdentifier("camp-arch-\(arch.id)")
@@ -174,11 +178,14 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
             }
         case .point(let point):
             let growth: PlantGrowth? = CampCatalog.grows(item.id) ? rewards.growth(of: item.id) : nil
+            let fullSize = scale.size(for: item.id) * width
+            let shift = growth.map { CampLayout.groundShift(for: $0.stage, treeSize: fullSize) } ?? 0
             PlacedDecoration(
                 item: item,
                 point: point,
-                size: scale.size(for: item.id) * width * (growth?.stage.sizeFactor ?? 1),
+                size: fullSize * (growth?.stage.sizeFactor ?? 1),
                 width: width,
+                groundShift: shift,
                 decorating: decorating && placingKind == nil,
                 animates: MotionAllowed(reduceMotion: reduceMotion).value,
                 growth: growth,
@@ -186,11 +193,11 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
                 onMove: { onMoveItem(item, $0) }
             )
             if let growth, !decorating, let today, growth.isThirsty(on: today) {
-                let size = scale.size(for: item.id) * width * growth.stage.sizeFactor
+                let size = fullSize * growth.stage.sizeFactor
                 WateringCanButton { onWater(item) }
                     .accessibilityLabel("Water the \(item.name.lowercased())")
                     .accessibilityIdentifier("water-\(item.id)-button")
-                    .position(x: point.fractionX * width + size * 0.35, y: point.fractionY * width - size * 0.45 - 10)
+                    .position(x: point.fractionX * width + size * 0.35, y: point.fractionY * width + shift - size * 0.45 - 10)
             }
         }
     }
@@ -237,6 +244,20 @@ struct CampSceneView<Pet: View, Nest: View, Companion: View>: View {
     }
 }
 
+extension View {
+    /// The framed camp is a rounded window; the full-screen world isn't
+    /// clipped, so what stands near its edges (a willow's crown over the
+    /// treeline) is drawn whole.
+    @ViewBuilder
+    func clippedToWindow(_ isWindow: Bool) -> some View {
+        if isWindow {
+            clipShape(RoundedRectangle(cornerRadius: 24))
+        } else {
+            self
+        }
+    }
+}
+
 /// One decoration standing at its point. In decorate mode it shows a dashed
 /// ring, follows a drag and is placed where it's dropped (the rules nudge it
 /// if that's not allowed), takes a tap for its options, and offers VoiceOver
@@ -246,6 +267,9 @@ private struct PlacedDecoration: View {
     let point: CampPoint
     let size: CGFloat
     let width: CGFloat
+    /// How far below its point it's drawn: a growing plant stands where the
+    /// grown tree will (`CampLayout.groundShift`).
+    var groundShift: CGFloat = 0
     let decorating: Bool
     let animates: Bool
     /// For a growing decoration: how far it has come.
@@ -256,7 +280,7 @@ private struct PlacedDecoration: View {
     @GestureState private var drag: CGSize = .zero
 
     var body: some View {
-        let center = CGPoint(x: point.fractionX * width, y: point.fractionY * width)
+        let center = CGPoint(x: point.fractionX * width, y: point.fractionY * width + groundShift)
         ZStack {
             if decorating {
                 Circle()

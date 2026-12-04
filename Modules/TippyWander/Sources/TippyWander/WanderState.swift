@@ -10,7 +10,9 @@ import TippyModeration
 /// - `companionPetID` is nil or names a pet other than the active one;
 /// - found landmarks are never un-found, and steps are never removed, so
 ///   editing the journal never rewinds the trail or un-hatches anything;
-/// - the route only grows (spec 07), so the pet never walks backwards.
+/// - the route only grows (spec 07), so the pet never walks backwards;
+/// - only sightings the pet has walked past can be spotted, and spotted ones
+///   stay in the field journal (spec 13).
 /// The trail position (the number of steps) and the walk (where those steps
 /// took the pet along her route) are derived, never stored.
 public struct WanderState: Hashable, Sendable {
@@ -30,6 +32,10 @@ public struct WanderState: Hashable, Sendable {
         case onExcursion
         /// The lead pet can't also be its own companion.
         case alreadyLead
+        /// No sighting has that ID.
+        case unknownSighting
+        /// The pet hasn't walked past that sighting's step yet.
+        case sightingNotReached
     }
 
     /// Once-only: `checkIn:<day>` and `reflection:<day>`.
@@ -48,6 +54,8 @@ public struct WanderState: Hashable, Sendable {
     public private(set) var pendingHatch: String?
     /// Her choices at forks and her revisits, in order; append-only.
     public private(set) var route: [RouteChoice]
+    /// Sighting ID -> the day she spotted it: her field journal (spec 13).
+    public private(set) var spotted: [String: LocalDate]
 
     /// A state from saved or seeded parts, repaired to keep the invariants
     /// (as `Journal.init` does): duplicates dropped, only the first egg may
@@ -62,7 +70,8 @@ public struct WanderState: Hashable, Sendable {
         seenVisitors: Set<String> = [],
         pendingHatch: String? = nil,
         route: [RouteChoice] = [],
-        companionPetID: String? = nil
+        companionPetID: String? = nil,
+        spotted: [String: LocalDate] = [:]
     ) {
         var petIDs = Set<String>()
         var uniquePets: [Pet] = []
@@ -95,6 +104,7 @@ public struct WanderState: Hashable, Sendable {
         self.seenVisitors = seenVisitors
         self.pendingHatch = pending
         self.route = route.filter { Trail.fork(id: $0.forkID) != nil }
+        self.spotted = spotted.filter { Trail.sighting(id: $0.key) != nil }
         if let companionPetID, petIDs.contains(companionPetID), companionPetID != active {
             self.companionPetID = companionPetID
         } else {
@@ -209,6 +219,28 @@ public struct WanderState: Hashable, Sendable {
             if case .visitor(let id) = landmark.content { return !seenVisitors.contains(id) }
             return false
         }
+    }
+
+    // MARK: Sightings (spec 13)
+
+    /// Sightings beside steps the pet has walked past that she hasn't spotted
+    /// yet, in trail order. They wait for her, however long ago it passed.
+    public var hiddenSightings: [Sighting] {
+        let reached = walk.mainStep
+        return Trail.sightings.filter { $0.step <= reached && spotted[$0.id] == nil }
+    }
+
+    /// Everything she has spotted, in trail order.
+    public var fieldJournal: [Sighting] {
+        Trail.sightings.filter { spotted[$0.id] != nil }
+    }
+
+    /// She spotted a sighting the pet has walked past. Spotting one twice
+    /// changes nothing.
+    public mutating func spot(_ sightingID: String, today: LocalDate) throws {
+        guard let sighting = Trail.sighting(id: sightingID) else { throw Problem.unknownSighting }
+        guard sighting.step <= walk.mainStep else { throw Problem.sightingNotReached }
+        if spotted[sightingID] == nil { spotted[sightingID] = today }
     }
 
     // MARK: Sync
@@ -359,7 +391,7 @@ public struct WanderState: Hashable, Sendable {
 
 extension WanderState: Codable {
     enum CodingKeys: String, CodingKey {
-        case version, steps, found, eggs, pets, activePetID, seenVisitors, pendingHatch, route, companionPetID
+        case version, steps, found, eggs, pets, activePetID, seenVisitors, pendingHatch, route, companionPetID, spotted
     }
 
     public init(from decoder: Decoder) throws {
@@ -379,6 +411,7 @@ extension WanderState: Codable {
         let seen = try c.decodeIfPresent([String].self, forKey: .seenVisitors) ?? []
         let pending = try c.decodeIfPresent(String.self, forKey: .pendingHatch)
         let companion = try c.decodeIfPresent(String.self, forKey: .companionPetID)
+        let spotted = try c.decodeIfPresent([String: LocalDate].self, forKey: .spotted) ?? [:]
         var route = try c.decodeIfPresent([RouteChoice].self, forKey: .route) ?? []
         if version < 2 {
             // Before forks, the pet walked straight past them. Record those as
@@ -389,7 +422,7 @@ extension WanderState: Codable {
         self.init(
             steps: steps, found: found, eggs: eggs, pets: pets,
             activePetID: active, seenVisitors: Set(seen), pendingHatch: pending, route: route,
-            companionPetID: companion
+            companionPetID: companion, spotted: spotted
         )
     }
 
@@ -405,5 +438,6 @@ extension WanderState: Codable {
         try c.encodeIfPresent(pendingHatch, forKey: .pendingHatch)
         try c.encode(route, forKey: .route)
         try c.encodeIfPresent(companionPetID, forKey: .companionPetID)
+        try c.encode(spotted, forKey: .spotted)
     }
 }

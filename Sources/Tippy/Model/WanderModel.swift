@@ -77,6 +77,13 @@ final class WanderModel {
 
     func isFound(_ landmark: Landmark) -> Bool { state.found[landmark.id] != nil }
 
+    /// Sightings beside steps the pet has passed, waiting to be spotted (spec 13).
+    var hiddenSightings: [Sighting] { state.hiddenSightings }
+    /// Everything she has spotted, in trail order.
+    var fieldJournal: [Sighting] { state.fieldJournal }
+
+    func isSpotted(_ sighting: Sighting) -> Bool { state.spotted[sighting.id] != nil }
+
     /// The first visitor found and not yet met, by visitor ID ("fox-at-dusk").
     var unseenVisitorID: String? {
         for landmark in state.unseenVisitors {
@@ -141,6 +148,12 @@ final class WanderModel {
     @discardableResult
     func setCompanion(_ petID: String?) -> Bool {
         mutate { try $0.setCompanion(petID: petID) } != nil
+    }
+
+    /// She spotted something hiding beside the trail: into the field journal.
+    @discardableResult
+    func spot(_ sightingID: String, today: LocalDate) -> Bool {
+        mutate { try $0.spot(sightingID, today: today) } != nil
     }
 
     func markVisitorSeen(_ id: String) {
@@ -209,6 +222,8 @@ extension WanderState.Problem {
         case .pathNotOpen: return "That path isn't open to explore."
         case .onExcursion: return "Your pet is already exploring a side path."
         case .alreadyLead: return "That pet is already leading in the camp."
+        case .unknownSighting: return "That isn't something on the trail."
+        case .sightingNotReached: return "Your pet hasn't walked that far yet."
         }
     }
 }

@@ -8,8 +8,10 @@ import TippyWander
 /// has taken it. It opens where she last looked and replays the steps since
 /// (a hop each, a curious look, a sparkle and the find card at each
 /// landmark), following the route down side paths and back. A tap skips to
-/// the end. When the pet waits at a fork, a card asks which way. Reduce Motion
-/// cross-fades the pet instead; demo mode shows the end state at once.
+/// the end. When the pet waits at a fork, a card asks which way. Beside the
+/// quiet steps it has passed, small creatures peek out of the grass to be
+/// spotted for her field journal (spec 13). Reduce Motion cross-fades the
+/// pet instead; demo mode shows the end state at once.
 struct TrailMapView: View {
     @Environment(WanderModel.self) private var wander
     @Environment(JournalModel.self) private var journal
@@ -31,6 +33,9 @@ struct TrailMapView: View {
     @State private var sparkleAt: String?
     @State private var fades = 0
     @State private var revealed: Landmark?
+    /// The sighting whose card is up, and whether she has just spotted it.
+    @State private var shownSighting: Sighting?
+    @State private var sightingIsNew = false
     @State private var playback: Task<Void, Never>?
 
     private var motion: Bool { MotionAllowed(reduceMotion: reduceMotion).value }
@@ -55,6 +60,7 @@ struct TrailMapView: View {
             }
         }
         .overlay(alignment: .bottom) { bottomCard }
+        .overlay(alignment: .topLeading) { fieldJournalLink }
         .overlay(alignment: .topTrailing) {
             if playback != nil {
                 Button("Skip") { skip() }
@@ -111,6 +117,12 @@ struct TrailMapView: View {
                 )
                 .position(node.point)
             }
+            ForEach(sightingsShown(route)) { sighting in
+                SightingSpot(sighting: sighting, spotted: wander.isSpotted(sighting), rustles: motion) {
+                    tapSighting(sighting)
+                }
+                .position(sightingPoint(sighting, in: layout))
+            }
             if let id = sparkleAt, let point = point(ofLandmark: id, in: layout), !reduceMotion {
                 OneShotSprite(animation: .sparkle, trigger: sparkles)
                     .frame(width: 72, height: 72)
@@ -140,6 +152,63 @@ struct TrailMapView: View {
             if let node = loop.nodes.first(where: { $0.landmark.id == id }) { return node.point }
         }
         return nil
+    }
+
+    // MARK: Sightings (spec 13)
+
+    /// Sightings beside main-trail steps the pet has reached so far in the
+    /// replay: hidden ones waiting to be spotted, and the ones she spotted.
+    private func sightingsShown(_ route: TrailRoute) -> [Sighting] {
+        let upTo = min(max(Int(shownStep.rounded(.down)), 0), route.end)
+        var reached = 0
+        for index in 0...upTo {
+            if case .main(let step) = route.spot(at: index) { reached = max(reached, step) }
+        }
+        return Trail.sightings.filter { $0.step <= min(reached, wander.walk.mainStep) }
+    }
+
+    /// Beside the path at its step, on the side away from the area's side
+    /// path (or from the path's swing), clear of the pet and the captions.
+    private func sightingPoint(_ sighting: Sighting, in layout: TrailLayout) -> CGPoint {
+        let point = layout.point(atStep: Double(sighting.step))
+        let side: CGFloat
+        if let loop = layout.loops.first(where: { $0.fork.areaID == sighting.area?.id }) {
+            side = -loop.direction
+        } else {
+            side = point.x < layout.width / 2 ? 1 : -1
+        }
+        return CGPoint(x: point.x + side * 56, y: point.y - 12)
+    }
+
+    /// A tap on something in the grass: spotted, into the field journal, with
+    /// its card. A spotted one just shows its card again.
+    private func tapSighting(_ sighting: Sighting) {
+        guard playback == nil else {
+            skip()
+            return
+        }
+        let isNew = !wander.isSpotted(sighting)
+        withAnimation(.spring(duration: 0.4)) {
+            if isNew { _ = wander.spot(sighting.id, today: journal.today) }
+            sightingIsNew = isNew
+            shownSighting = sighting
+        }
+    }
+
+    @ViewBuilder
+    private var fieldJournalLink: some View {
+        let count = wander.fieldJournal.count
+        if count > 0 {
+            NavigationLink {
+                FieldJournalView()
+            } label: {
+                Text("Field journal · \(count)")
+            }
+            .buttonStyle(.pixel(.wood, size: 9, fill: false))
+            .padding()
+            .accessibilityLabel(count == 1 ? "Field journal, 1 spotted" : "Field journal, \(count) spotted")
+            .accessibilityIdentifier("field-journal-button")
+        }
     }
 
     private func backdrop(_ layout: TrailLayout) -> some View {
@@ -231,13 +300,20 @@ struct TrailMapView: View {
         }
     }
 
-    /// The find card while one is showing; otherwise, when the pet waits at a
-    /// fork and nothing is playing, the card asking which way.
+    /// The find card while one is showing; then a sighting's card; otherwise,
+    /// when the pet waits at a fork and nothing is playing, the card asking
+    /// which way.
     @ViewBuilder
     private var bottomCard: some View {
         if let revealed {
             FindCard(landmark: revealed, petName: petName) {
                 withAnimation { self.revealed = nil }
+            }
+            .padding()
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else if let sighting = shownSighting {
+            SightingCard(sighting: sighting, isNew: sightingIsNew) {
+                withAnimation { shownSighting = nil }
             }
             .padding()
             .transition(.move(edge: .bottom).combined(with: .opacity))

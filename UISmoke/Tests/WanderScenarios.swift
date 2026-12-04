@@ -45,6 +45,32 @@ final class WanderScenarios: SmokeScenario {
         screen("home-again", element("home-screen"))
     }
 
+    /// Something peeks out of the grass beside a quiet step the pet has
+    /// passed (spec 13): tapping it spots it, its card says what it was, and
+    /// the field journal keeps it.
+    func testSpotASighting() {
+        launch(seed: .wanderMid)
+        element("wander-next-label").tap()
+        screen("map", element("wander-pet"))
+        let wren = element("sighting-spot-reeds-wren")
+        XCTAssertEqual(wren.value as? String, "hidden")
+        XCTAssertEqual(element("sighting-spot-reeds-duckling").value as? String, "hidden", "earlier ones wait too")
+        XCTAssertFalse(element("sighting-spot-willow-ladybird").exists, "nothing ahead of the pet")
+        XCTAssertFalse(element("field-journal-button").exists, "no journal until she spots something")
+        wren.tap()
+        screen("spotted", element("sighting-card"))
+        XCTAssertEqual(element("sighting-card-label").label, "A wren on a reed stem")
+        XCTAssertEqual(wren.value as? String, "spotted")
+        element("sighting-card-dismiss-button").tap()
+        XCTAssertTrue(element("sighting-card").waitForNonExistence(timeout: 5))
+        element("field-journal-button").tap()
+        screen("field-journal", element("field-journal-entry-spot-reeds-wren"))
+        XCTAssertEqual(element("field-journal-count-label").label, "1 thing spotted along the Wander")
+        goBack(from: "Field journal")
+        screen("map-again", element("wander-pet"))
+        XCTAssertEqual(element("sighting-spot-reeds-wren").value as? String, "spotted", "it stays out in the open")
+    }
+
     /// A check-in and a reflection are two steps: the pondling reaches the
     /// seashell on the shore, and Home shows the find card once.
     func testWanderFind() {

@@ -17,3 +17,11 @@ protocol ReminderScheduling {
 
 /// The current instant. Injected so the app (and demo mode) control "now".
 typealias Now = () -> Date
+
+/// Port for the published UI smoke test reports (spec 14): the bytes of a
+/// file on the pr-media branch, by its path there (`index.json`,
+/// `pr-31/report.json`, `pr-31/spot-a-sighting.gif`). Read-only, and only
+/// when the Smoke tests screen asks: nothing of hers is ever sent.
+protocol SmokeReportSource: Sendable {
+    func data(at path: String) async throws -> Data
+}

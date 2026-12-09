@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 # Keeps the media the UI smoke workflow attaches to pull request comments
 # on the orphan `pr-media` branch, one directory per pull request (GitHub
-# only renders images it hosts itself in a private repo). The branch is
-# rewritten as a single commit on every run, with this PR's directory
-# replaced and the others kept, so it never grows past the current set of
-# open pull requests. Used by .github/workflows/ui-smoke.yml.
+# only renders images it hosts itself in a private repo), with the report
+# the app's Smoke tests screen reads (pr-<n>/report.json) and an index of
+# them all (index.json, rebuilt by scripts/ui-smoke-index.py on every
+# change; spec 14). The branch is rewritten as a single commit on every
+# run, with this PR's directory replaced and the others kept, so it holds
+# no history: open pull requests' runs, plus the feature demos of the 20
+# most recently closed. Used by .github/workflows/ui-smoke.yml and
+# ui-smoke-cleanup.yml.
 #
-#   scripts/ui-smoke-publish.sh put <dir> <name>     replace <name>/ on the branch with <dir>'s files
-#   scripts/ui-smoke-publish.sh remove <name>        drop <name>/ (the pull request was closed)
+#   scripts/ui-smoke-publish.sh put <dir> <name>               replace <name>/ on the branch with <dir>'s files
+#   scripts/ui-smoke-publish.sh archive <name> merged|closed   the pull request closed: keep its report and demo GIFs
+#   scripts/ui-smoke-publish.sh remove <name>                  drop <name>/ entirely
 #
 # Needs GH_TOKEN (or GITHUB_TOKEN) with contents: write, and
 # GITHUB_REPOSITORY. `put` prints the base URL of the directory, in the form
@@ -15,7 +20,9 @@
 # (append /<file>?raw=true).
 set -euo pipefail
 
-COMMAND=${1:?usage: ui-smoke-publish.sh put <dir> <name> | remove <name>}
+COMMAND=${1:?usage: ui-smoke-publish.sh put <dir> <name> | archive <name> <state> | remove <name>}
+SCRIPTS=$(cd "$(dirname "$0")" && pwd)
+STATE=""
 case "$COMMAND" in
   put)
     DIR=${2:?source directory}
@@ -26,6 +33,12 @@ case "$COMMAND" in
   remove)
     DIR=""
     NAME=${2:?name on the branch}
+    ;;
+  archive)
+    DIR=""
+    NAME=${2:?name on the branch}
+    STATE=${3:?merged or closed}
+    case "$STATE" in merged|closed) ;; *) echo "error: bad state $STATE" >&2; exit 1 ;; esac
     ;;
   *) echo "error: unknown command $COMMAND" >&2; exit 1 ;;
 esac
@@ -57,17 +70,26 @@ for attempt in 1 2 3; do
 # pr-media
 
 Media the UI smoke workflow (`.github/workflows/ui-smoke.yml`) attaches to
-pull request comments: one directory per open pull request (`pr-<n>/`,
-one GIF per scenario), replaced on every run and removed when the pull
-request closes. This branch is rewritten as a single commit each time, so
-it holds no history and never grows past the current files. Do not base
-work on it.
+pull request comments: one directory per pull request (`pr-<n>/`, one GIF
+per scenario and `report.json`), replaced on every run. When a pull request
+closes, only its report and feature-demo GIFs stay, for the 20 most recently
+closed. `index.json` lists every report; the app's Smoke tests screen reads
+it (spec 14). This branch is rewritten as a single commit each time, so it
+holds no history. Do not base work on it.
 EOF
-  rm -rf "./$NAME"
-  if [ -n "$DIR" ]; then
-    mkdir -p "./$NAME"
-    cp "$DIR"/* "./$NAME/" 2> /dev/null || true
-  fi
+  case "$COMMAND" in
+    put|remove)
+      rm -rf "./$NAME"
+      if [ -n "$DIR" ]; then
+        mkdir -p "./$NAME"
+        cp "$DIR"/* "./$NAME/" 2> /dev/null || true
+      fi
+      python3 "$SCRIPTS/ui-smoke-index.py" . >&2
+      ;;
+    archive)
+      python3 "$SCRIPTS/ui-smoke-index.py" . --archive "$NAME" --state "$STATE" >&2
+      ;;
+  esac
   git add -A
   if git diff --cached --quiet && [ -n "$OLD" ]; then
     echo "nothing to change on $BRANCH" >&2

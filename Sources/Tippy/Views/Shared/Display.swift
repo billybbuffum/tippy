@@ -1,5 +1,6 @@
 import SwiftUI
 import TippyModeration
+import TippySmokeReports
 import TippyWander
 
 extension Double {
@@ -213,4 +214,34 @@ extension NestStatus {
     var countdownText: String {
         checkInsLeft == 1 ? "Hatches in 1 check-in" : "Hatches in \(checkInsLeft) check-ins"
     }
+}
+
+// MARK: Smoke tests (spec 14)
+
+extension SmokeRunState {
+    var label: String {
+        switch self {
+        case .open: return "Open"
+        case .merged: return "Merged"
+        case .closed: return "Closed"
+        }
+    }
+}
+
+extension SmokeStatus {
+    var label: String {
+        switch self {
+        case .passed: return "Passed"
+        case .failed: return "Failed"
+        case .incomplete: return "Didn't finish"
+        case .notRun: return "Didn't run"
+        }
+    }
+}
+
+/// "43 of 43 passed", or "42 of 43 passed, 1 failed"; "Nothing ran" for an empty run.
+func smokeSummaryText(passed: Int, total: Int) -> String {
+    guard total > 0 else { return "Nothing ran" }
+    let failed = max(total - passed, 0)
+    return failed == 0 ? "\(passed) of \(total) passed" : "\(passed) of \(total) passed, \(failed) failed"
 }

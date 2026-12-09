@@ -9,7 +9,9 @@ name: UI smoke
 # one "Simulator scenarios" check. The report puts the scenarios this PR
 # added or changed first ("Feature demo", GIFs inline), then the whole
 # suite as a table with the clips folded away. The GIFs live on the orphan pr-media branch under
-# pr-<n>/, removed when the PR closes (ui-smoke-cleanup.yml). See "UI smoke
+# pr-<n>/ with report.json, which the app's Smoke tests screen reads through
+# the branch's index.json (spec 14); when the PR closes only its feature
+# demos stay (ui-smoke-cleanup.yml). See "UI smoke
 # test" in README.md and CLAUDE.md. The cheap "Smoke scenario present"
 # check is a separate workflow (smoke-scenario-check.yml).
 #
@@ -164,17 +166,28 @@ jobs:
           python3 scripts/smoke-scenarios.py changed --base "origin/$BASE" --body-file pr-body.md --json > demos.json
           cat demos.json
 
-      - name: Publish the GIFs to the pr-media branch
+      - name: Publish the GIFs and the report to the pr-media branch
         id: publish
         if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           mkdir -p gifs
           cp out/ui-smoke/clips/*.gif gifs/ 2>/dev/null || true
-          if ls gifs/*.gif > /dev/null 2>&1; then
+          # The report the app's Smoke tests screen reads (spec 14).
+          [ -s demos.json ] || echo '{"demos": [], "source": "diff"}' > demos.json
+          if [ -f out/ui-smoke/results.json ]; then
+            python3 scripts/ui-smoke-report.py \
+              --results out/ui-smoke/results.json --demos demos.json --clips gifs \
+              --pr "$NUMBER" --title "$TITLE" --sha "$SHA" \
+              --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+              --out gifs/report.json
+          fi
+          if ls gifs/* > /dev/null 2>&1; then
             url=$(scripts/ui-smoke-publish.sh put gifs "pr-$NUMBER")
             echo "url=$url" >> "$GITHUB_OUTPUT"
             echo "GIFs under $url"

@@ -33,4 +33,32 @@ final class SettingsScenarios: SmokeScenario {
         screen("home-with-coins", element("coin-balance-label"))
         XCTAssertEqual(element("coin-balance-label").label, "100 coins")
     }
+
+    /// The Smoke tests screen (spec 14), on demo mode's two sample runs: the
+    /// list, a failing run with why, then a green one with its feature demo.
+    func testSmokeTests() {
+        launch(seed: .default)
+        screen("home", element("home-screen"))
+        element("settings-button").tap()
+        screen("settings", element("settings-sheet"))
+        reveal(element("smoke-tests-button"))
+        element("smoke-tests-button").tap()
+        screen("runs", element("smoke-run-31-row"))
+        XCTAssertEqual(element("smoke-run-31-row").value as? String, "green")
+        XCTAssertEqual(element("smoke-run-32-row").value as? String, "failing")
+        element("smoke-run-32-row").tap()
+        screen("failing-run", element("smoke-scenario-wander-map-failure"))
+        XCTAssertTrue(element("smoke-run-summary-label").label.contains("2 of 3 passed, 1 failed"),
+                      element("smoke-run-summary-label").label)
+        goBack(from: "#32")
+        element("smoke-run-31-row").tap()
+        screen("green-run", element("smoke-clip-spot-a-sighting"))
+        let loaded = NSPredicate(format: "value == %@", "loaded")
+        expectation(for: loaded, evaluatedWith: element("smoke-clip-spot-a-sighting"))
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(element("smoke-run-summary-label").label.contains("3 of 3 passed"))
+        goBack(from: "#31")
+        element("smoke-tests-done-button").tap()
+        screen("settings-again", element("settings-sheet"))
+    }
 }

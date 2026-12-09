@@ -28,5 +28,7 @@ enum PixelPalette {
     static let woodLight = Color(red: 186 / 255, green: 128 / 255, blue: 78 / 255)
     static let woodHighlight = Color(red: 214 / 255, green: 160 / 255, blue: 104 / 255)
     static let gold = Color(red: 246 / 255, green: 196 / 255, blue: 82 / 255)
+    /// Failures on the Smoke tests screen (never used for anything about her drinking).
+    static let rose = Color(red: 190 / 255, green: 70 / 255, blue: 66 / 255)
     static let shadow = Color.black.opacity(0.35)
 }

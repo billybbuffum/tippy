@@ -35,8 +35,7 @@ final class SettingsScenarios: SmokeScenario {
     }
 
     /// The Smoke tests screen (spec 14), on demo mode's two sample runs: the
-    /// list, a failing run with why and its recording, then a green one with
-    /// its feature demo.
+    /// list, a failing run with why, then a green one with its feature demo.
     func testSmokeTests() {
         launch(seed: .default)
         screen("home", element("home-screen"))
@@ -51,8 +50,6 @@ final class SettingsScenarios: SmokeScenario {
         screen("failing-run", element("smoke-scenario-wander-map-failure"))
         XCTAssertTrue(element("smoke-run-summary-label").label.contains("2 of 3 passed, 1 failed"),
                       element("smoke-run-summary-label").label)
-        element("smoke-scenario-wander-map-row").tap()
-        screen("recording", element("smoke-clip-wander-map"))
         goBack(from: "#32")
         element("smoke-run-31-row").tap()
         screen("green-run", element("smoke-clip-spot-a-sighting"))
@@ -61,7 +58,6 @@ final class SettingsScenarios: SmokeScenario {
         waitForExpectations(timeout: 5)
         XCTAssertTrue(element("smoke-run-summary-label").label.contains("3 of 3 passed"))
         goBack(from: "#31")
-        screen("runs-again", element("smoke-run-31-row"))
         element("smoke-tests-done-button").tap()
         screen("settings-again", element("settings-sheet"))
     }

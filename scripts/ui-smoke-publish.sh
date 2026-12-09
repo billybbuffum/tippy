@@ -84,10 +84,10 @@ EOF
         mkdir -p "./$NAME"
         cp "$DIR"/* "./$NAME/" 2> /dev/null || true
       fi
-      python3 "$SCRIPTS/ui-smoke-index.py" .
+      python3 "$SCRIPTS/ui-smoke-index.py" . >&2
       ;;
     archive)
-      python3 "$SCRIPTS/ui-smoke-index.py" . --archive "$NAME" --state "$STATE"
+      python3 "$SCRIPTS/ui-smoke-index.py" . --archive "$NAME" --state "$STATE" >&2
       ;;
   esac
   git add -A

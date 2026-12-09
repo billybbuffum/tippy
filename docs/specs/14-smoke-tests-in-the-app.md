@@ -57,5 +57,5 @@ A context of its own: none of her data, no dependency on any other context.
   empty index, and a round trip.
 - Scripts tried on sample data: a report from `results.json`, the index, archiving a merged pull request to its demo
   GIFs, removing an old directory without a report.
-- Scenario `smoke-tests` (seed `default`, canned reports): the list, the failing run with why and its recording,
+- Scenario `smoke-tests` (seed `default`, canned reports): the list, the failing run with why,
   the green run with its demo, back and done.

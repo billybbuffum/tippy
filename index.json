@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "runs": [
+    {
+      "demos": [
+        "smoke-tests",
+        "tester-coins"
+      ],
+      "finishedAt": "2026-12-09T04:53:27Z",
+      "passed": 44,
+      "pr": 32,
+      "sha": "86e1e4360b594e4c69c434abc997821e8601a566",
+      "state": "merged",
+      "title": "Show the UI smoke tests inside the app",
+      "total": 44
+    }
+  ],
+  "updatedAt": "2026-12-09T04:54:00Z"
+}

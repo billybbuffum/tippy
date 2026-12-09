@@ -1,0 +1,323 @@
+{
+  "finishedAt": "2026-12-09T04:53:27Z",
+  "format": 1,
+  "passed": 44,
+  "pr": 32,
+  "runURL": "https://github.com/billybbuffum/tippy/actions/runs/48229515327",
+  "scenarios": [
+    {
+      "demo": false,
+      "name": "backfill-drink-free",
+      "seconds": 18,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "backfill-earns",
+      "seconds": 24,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "bring-along",
+      "seconds": 24,
+      "seed": "two-pets",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "buy-and-place",
+      "seconds": 29,
+      "seed": "coins",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "choose-pet",
+      "seconds": 20,
+      "seed": "two-pets",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "decorate-move-store",
+      "seconds": 51,
+      "seed": "furnished-camp",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "decorations-stay-out-of-the-pond",
+      "seconds": 28,
+      "seed": "furnished-camp",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "delete-last-drink",
+      "seconds": 18,
+      "seed": "one-drink",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "drink-free-today",
+      "seconds": 12,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "earn-coins",
+      "seconds": 11,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "edit-drink",
+      "seconds": 43,
+      "seed": "mid-week",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "first-hatch",
+      "seconds": 20,
+      "seed": "egg-ready",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "fork-explore",
+      "seconds": 24,
+      "seed": "at-fork",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "fork-stay",
+      "seconds": 58,
+      "seed": "at-fork",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "fox-visitor",
+      "seconds": 16,
+      "seed": "fox-visit",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "hatch-moth",
+      "seconds": 29,
+      "seed": "wander-mid",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "history",
+      "seconds": 15,
+      "seed": "mid-week",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "home",
+      "seconds": 9,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "home-world",
+      "seconds": 15,
+      "seed": "furnished-camp",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "light-modes",
+      "seconds": 23,
+      "seed": "lit-camp",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "log-drink",
+      "seconds": 77,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "mid-week",
+      "seconds": 17,
+      "seed": "mid-week",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "mindful-coins",
+      "seconds": 20,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "morning-question",
+      "seconds": 16,
+      "seed": "morning-question",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "onboarding",
+      "seconds": 35,
+      "seed": "onboarding",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "reflect",
+      "seconds": 24,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "reminder-offer",
+      "seconds": 16,
+      "seed": "mid-week",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "restore-apply",
+      "seconds": 63,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "restore-preview",
+      "seconds": 58,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "second-drink",
+      "seconds": 28,
+      "seed": "evening-drink",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "settings-tour",
+      "seconds": 16,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "shop-not-enough",
+      "seconds": 19,
+      "seed": "coins",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "side-path-revisit",
+      "seconds": 35,
+      "seed": "fork-passed",
+      "status": "passed"
+    },
+    {
+      "clip": "smoke-tests.gif",
+      "demo": true,
+      "name": "smoke-tests",
+      "seconds": 37,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "spot-a-sighting",
+      "seconds": 19,
+      "seed": "wander-mid",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "string-lights",
+      "seconds": 84,
+      "seed": "coins",
+      "status": "passed"
+    },
+    {
+      "clip": "tester-coins.gif",
+      "demo": true,
+      "name": "tester-coins",
+      "seconds": 23,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "wander-find",
+      "seconds": 32,
+      "seed": "default",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "wander-map",
+      "seconds": 14,
+      "seed": "wander-mid",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "wander-skip-replay",
+      "seconds": 26,
+      "seed": "wander-mid",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "water-willow",
+      "seconds": 18,
+      "seed": "growing-willow",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "weekly-recap",
+      "seconds": 37,
+      "seed": "last-week-done",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "willow-arch",
+      "seconds": 29,
+      "seed": "willow-pair",
+      "status": "passed"
+    },
+    {
+      "demo": false,
+      "name": "willows-reach",
+      "seconds": 17,
+      "seed": "willows-apart",
+      "status": "passed"
+    }
+  ],
+  "sha": "86e1e4360b594e4c69c434abc997821e8601a566",
+  "state": "merged",
+  "title": "Show the UI smoke tests inside the app",
+  "total": 44
+}

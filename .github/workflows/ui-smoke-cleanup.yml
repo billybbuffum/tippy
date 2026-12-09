@@ -1,7 +1,10 @@
 name: UI smoke cleanup
 
-# When a pull request closes, drops its pr-<n>/ directory of GIFs from the
-# orphan pr-media branch that ui-smoke.yml publishes to. Its own workflow
+# When a pull request closes, trims its pr-<n>/ directory on the orphan
+# pr-media branch that ui-smoke.yml publishes to: its report stays, marked
+# merged or closed, with only its feature demos' GIFs, so the app's Smoke
+# tests screen can still show what it was about (spec 14); the 20 most
+# recently closed are kept. Its own workflow
 # so that it never shares a concurrency group with a smoke run in flight
 # (merging a PR mid-run used to cancel both). Linux, seconds, no macOS
 # minutes.
@@ -18,13 +21,14 @@ concurrency:
 
 jobs:
   cleanup:
-    name: Remove the closed PR's media
+    name: Trim the closed PR's media
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Drop pr-<n>/ from the pr-media branch
+      - name: Keep only pr-<n>/'s report and feature demos
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
-        run: scripts/ui-smoke-publish.sh remove "pr-$NUMBER"
+          STATE: ${{ github.event.pull_request.merged && 'merged' || 'closed' }}
+        run: scripts/ui-smoke-publish.sh archive "pr-$NUMBER" "$STATE"

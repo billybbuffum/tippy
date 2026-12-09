@@ -15,6 +15,7 @@ struct SettingsView: View {
     @Environment(RewardsModel.self) private var rewards
     /// Taps on the build number; seven reveal the tester section.
     @State private var buildTaps = 0
+    @State private var showingSmokeTests = false
 
     var body: some View {
         let u = PixelGrid.uiPoint
@@ -157,6 +158,11 @@ struct SettingsView: View {
             .accessibilityElement(children: .combine)
             .accessibilityAction(named: "Tap") { withAnimation { buildTaps += 1 } }
             .accessibilityIdentifier("build-number-label")
+            // The app's UI smoke tests, recorded on GitHub (spec 14).
+            Button("Smoke tests") { showingSmokeTests = true }
+                .buttonStyle(.pixel(.paper, size: 10))
+                .accessibilityIdentifier("smoke-tests-button")
+                .sheet(isPresented: $showingSmokeTests) { SmokeTestsView() }
         }
     }
 

@@ -133,7 +133,12 @@ enum UISmokeMode {
         // Seeds are "as if she'd been using the app": anything the first sync
         // earns from finds already made (a pouch on the trail) isn't news, so no toast.
         rewardsModel.acknowledgeEarned()
-        return AppModels(journal: journalModel, rewards: rewardsModel, wander: wanderModel)
+        return AppModels(
+            journal: journalModel,
+            rewards: rewardsModel,
+            wander: wanderModel,
+            smokeReports: SmokeReportsModel(source: CannedSmokeReportSource())
+        )
     }
 
     static func journal(for seed: Seed) -> Journal? {

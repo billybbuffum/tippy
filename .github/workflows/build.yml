@@ -67,6 +67,10 @@ jobs:
         # The backup bundle across the three contexts (spec 04).
         run: swift test --package-path Modules/TippyBackup
 
+      - name: Test the Smoke reports package
+        # The published UI smoke test reports the Smoke tests screen reads (spec 14).
+        run: swift test --package-path Modules/TippySmokeReports
+
       - name: Install xtool
         run: brew install xtool-org/tap/xtool
 

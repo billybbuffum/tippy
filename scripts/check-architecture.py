@@ -25,7 +25,7 @@ IMPORT = re.compile(r"^\s*(?:@[\w()]+\s+)*import\s+(?:(?:struct|class|enum|proto
 CLOCK = re.compile(r"\bDate\(\)|\bDate\.now\b")
 ADAPTER_CONSTRUCTION = re.compile(
     r"\b(FileJournalStore|FileRewardsStore|FileWanderStore|NotificationReminderScheduler|InMemoryJournalStore|InMemoryRewardsStore|InMemoryWanderStore"
-    r"|SilentReminderScheduler)\s*[.(]"
+    r"|SilentReminderScheduler|GitHubSmokeReportSource|CannedSmokeReportSource)\s*[.(]"
 )
 STRIP_COMMENTS = re.compile(r"//.*?$|/\*.*?\*/", re.M | re.S)
 
@@ -34,7 +34,7 @@ ALLOWED = {
     "domain": {"Foundation"},
     "model": {"Foundation", "Observation"},
     "adapters": {"Foundation", "UserNotifications", "CloudKit", "HealthKit", "WidgetKit", "os"},
-    "views": {"SwiftUI", "UIKit", "CoreText", "Foundation", "UniformTypeIdentifiers", "Charts", "Observation"},
+    "views": {"SwiftUI", "UIKit", "ImageIO", "CoreText", "Foundation", "UniformTypeIdentifiers", "Charts", "Observation"},
     "app": {"SwiftUI", "Foundation", "Observation"},
     "demo": {"Foundation"},
 }

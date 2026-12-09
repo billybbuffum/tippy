@@ -20,6 +20,7 @@ smoke-test checklist in `CLAUDE.md` apply to every spec.
 | [11 Mindful drinking, never shame](./11-mindful-drinking.md) | A mood drinks never lower, a mindful moment after each drink, a question saved for the morning | main | anything |
 | [12 Coins for noticing](./12-coins-for-noticing.md) | Coins for logging and mindful moments (more for longer answers), no drink-free or goal bonus | 11 merged | anything |
 | [13 Sightings and the field journal](./13-sightings.md) | Creatures hiding beside the Wander's quiet steps, spotted with a tap into a field journal | 07 merged | anything |
+| [14 Smoke tests in the app](./14-smoke-tests-in-the-app.md) | Every PR's UI smoke run, readable in Settings: demos playing, failures with why; reports published to pr-media | the UI smoke workflow | anything |
 
 ```
 main ──► 01 Rewards ──► 02 Camp ──┐

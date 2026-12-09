@@ -43,7 +43,7 @@ ports and the domain. The domain knows nothing outside itself.
 | **Domain** | `Modules/<Context>/Sources/<Context>/` (one Swift package per bounded context) | `Foundation`, and contexts its `Package.swift` depends on | Entities, value objects, aggregates, domain services, repository ports, codecs |
 | **Application** | `Sources/Tippy/Model/` | `Foundation`, `Observation`, contexts | `@MainActor @Observable` models (use cases + observable state), application ports (`Ports.swift`) |
 | **Adapters** | `Sources/Tippy/Adapters/` | `Foundation`, platform frameworks (`UserNotifications`, later `WidgetKit`, `HealthKit`, `CloudKit`), contexts | One port implementation per file |
-| **Presentation** | `Sources/Tippy/Views/<Feature>/` | `SwiftUI`, `UIKit` (images only), `Charts`, `UniformTypeIdentifiers`, `CoreText` (registering the bundled fonts), contexts | Views, view-only helpers (`Views/Shared/`), the pixel UI kit (`Views/Pixel/`), sprite loading |
+| **Presentation** | `Sources/Tippy/Views/<Feature>/` | `SwiftUI`, `UIKit` and `ImageIO` (images only), `Charts`, `UniformTypeIdentifiers`, `CoreText` (registering the bundled fonts), contexts | Views, view-only helpers (`Views/Shared/`), the pixel UI kit (`Views/Pixel/`), sprite loading |
 | **Composition** | `Sources/Tippy/App/` | `SwiftUI`, `Foundation` | `TippyApp` (composition root), `RootView` (top-level routing and alerts) |
 | **Demo** | `Sources/Tippy/Demo/` | `Foundation`, contexts | `UISmokeMode` (seeds, fixed clock), in-memory and silent stand-in adapters |
 
@@ -165,6 +165,7 @@ goes here, with a unit test.
 | **Moderation** | `TippyModeration` | The journal: drink entries, drink-free days, reflections, the weekly goal per week, settings, week summaries, pet mood, reminder plan | Built |
 | **Rewards** | `TippyRewards` | The coin ledger, the shop catalog, purchases, decorations placed in the camp, weekly recaps | Built (coins, recaps, shop, camp) |
 | **Wander** | `TippyWander` | The step ledger, the trail (areas, landmarks, finds), eggs, hatching, the pet collection, the active pet | Built (trail, nest, hatching, the pet collection, the visitor) |
+| **Smoke reports** | `TippySmokeReports` | The published UI smoke test runs the Smoke tests screen reads (spec 14): runs, scenarios, the index, their format. None of her data; depends on nothing | Built |
 | *(integration)* | `TippyBackup` | The backup bundle (journal, rewards, Wander in one file, v1 journal-only files still read) and the restore preview; no rules of its own | Built |
 
 Rules between contexts:
@@ -220,8 +221,9 @@ Rules between contexts:
   model.
 
 **Privacy**
-- No analytics and no network. Data leaves the phone only through a feature the user starts: export, and later
-  any opt-in sync.
+- No analytics. Data leaves the phone only through a feature the user starts: export, and later any opt-in sync.
+- The only network use is the Smoke tests screen (spec 14): when it's opened, it reads the public smoke test
+  reports from GitHub. It sends nothing of hers.
 
 **Safety**
 - The pet is never punished, sick or dying, and drinks never lower its mood: it's happy to see her and thrives when
@@ -347,4 +349,5 @@ Use these terms exactly in code, tests, UI copy and docs. If one changes, update
 | **Collection**, **active pet** *(Wander)* | Every hatched pet; the one out in the camp, shown on Home | `pets`, `activePetID`, `setActive` |
 | **Visitor** *(Wander)* | A one-time guest found on the trail (the fox at dusk), seen once | `LandmarkContent.visitor`, `markVisitorSeen`, `VisitorView` |
 | **Pets** (the collection) *(Wander)* | Every hatched pet, the egg in the nest and the basket; choosing one sends it out into the camp | `PetsView`, `setActive` |
+| **Smoke run**, **feature demo**, **smoke index** *(Smoke reports)* | A pull request's latest UI smoke test run as published (`pr-<n>/report.json`): every scenario's result, seconds, seed and recording; the scenarios the pull request showed as what it's about (kept after it closes); the list of runs, one per pull request, newest first | `SmokeRun`, `SmokeScenarioResult`, `demos`, `SmokeIndex`, `SmokeReportCodec`, `SmokeReportsModel`, `SmokeTestsView` |
 | **App coordinator** | The app-layer wiring between contexts: syncs Rewards and the Wander on every journal change and replays Wander finds into Rewards grants and awards | `AppCoordinator` |

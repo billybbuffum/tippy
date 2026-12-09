@@ -16,6 +16,7 @@ struct TippyApp: App {
         .environment(models.rewards)
         .environment(models.wander)
         .environment(models.backup)
+        .environment(models.smokeReports)
     }
 
     /// The composition root: real adapters on the phone, demo ones under
@@ -32,6 +33,11 @@ struct TippyApp: App {
         let rewardsModel = RewardsModel(store: FileRewardsStore.standard(), clock: { Date() })
         let wanderModel = WanderModel(store: FileWanderStore.standard(), starterPetName: journalModel.settings.petName)
         AppCoordinator.wire(journal: journalModel, rewards: rewardsModel, wander: wanderModel)
-        return AppModels(journal: journalModel, rewards: rewardsModel, wander: wanderModel)
+        // The smoke test reports are read from the repository's pr-media
+        // branch, only when the Smoke tests screen is opened (spec 14).
+        let smokeReports = SmokeReportsModel(source: GitHubSmokeReportSource(
+            base: URL(string: "https://raw.githubusercontent.com/billybbuffum/tippy/pr-media/")!
+        ))
+        return AppModels(journal: journalModel, rewards: rewardsModel, wander: wanderModel, smokeReports: smokeReports)
     }
 }

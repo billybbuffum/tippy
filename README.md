@@ -22,6 +22,7 @@ Assets/DefaultIcon.png             the home-screen icon (original placeholder ar
 Modules/TippyModeration/           Moderation context (domain): Foundation-only, Swift 6 mode, unit-tested
 Modules/TippyRewards/              Rewards context (domain): coins, awards, weekly recaps; depends on Moderation
 Modules/TippyWander/               Wander context (domain): steps, the trail, eggs, hatching, pets; depends on Moderation
+Modules/TippySmokeReports/         Smoke reports context (domain): the published UI smoke runs the Smoke tests screen reads
 Sources/Tippy/App/                 composition root (TippyApp, AppModels) and RootView
 Sources/Tippy/Model/               application layer: JournalModel, RewardsModel, WanderModel, ports
 Sources/Tippy/Adapters/            port implementations (file stores, notifications)
@@ -39,6 +40,8 @@ scripts/ui-smoke.sh                builds for the simulator, runs the scenarios,
 scripts/smoke-scenarios.py         lists the scenarios; which ones a PR changed; the required-scenario check
 scripts/ui-smoke-comment.py        writes the PR comment from results.json
 scripts/ui-smoke-publish.sh        keeps the GIFs on the pr-media branch, one directory per PR
+scripts/ui-smoke-report.py         writes a run's report.json for the app's Smoke tests screen
+scripts/ui-smoke-index.py          trims a closed PR to its feature demos and rebuilds the branch's index.json
 scripts/check-architecture.py      enforces the layering rules of docs/architecture.md (CI: architecture.yml)
 docs/                              architecture (read first), research and plan, build specs (docs/specs/), server rules
 ```
@@ -118,8 +121,14 @@ Linux job merges them (`scripts/ui-smoke-merge.py`) into the one "Simulator scen
 each, and a sticky PR comment shows "Feature demo" first (the scenarios the PR added or changed, GIFs inline),
 then the "Regression suite" table. **Smoke scenario present** (`smoke-scenario-check.yml`) fails a PR that
 changes `Sources/` or `Modules/` without adding or changing a scenario or carrying a `Smoke-demo:` line in its
-body. GIFs live on the orphan `pr-media` branch and are removed when the PR closes. A PR from a fork runs the
-scenarios and uploads the artifacts but gets no comment, because its token is read-only.
+body. GIFs live on the orphan `pr-media` branch with each run's `report.json` and an `index.json` of every run.
+When a PR closes, only its report and feature-demo GIFs stay (for the 20 most recently closed). A PR from a fork
+runs the scenarios and uploads the artifacts but gets no comment, because its token is read-only.
+
+**In the app:** Settings → About → **Smoke tests** lists every PR's latest run, newest first, from that index
+(spec 14). A run opens with its feature demos playing, then every scenario, failures on top with why; tap one to
+watch its recording. Anyone with the app installed can follow along without a GitHub account. It's the one
+screen that goes online, and only to read these public files when it's opened.
 
 Demo mode is the `-ui-smoke` launch argument, honoured only on the simulator (`Sources/Tippy/Demo/UISmokeMode.swift`).
 `-ui-smoke-seed <name>` picks the starting state:

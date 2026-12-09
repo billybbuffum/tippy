@@ -28,6 +28,8 @@ let package = Package(
         .package(path: "Modules/TippyWander"),
         // Integration: the backup bundle across all three (spec 04).
         .package(path: "Modules/TippyBackup"),
+        // The published UI smoke test reports, for the Smoke tests screen (spec 14).
+        .package(path: "Modules/TippySmokeReports"),
     ],
     targets: [
         .target(
@@ -37,6 +39,7 @@ let package = Package(
                 .product(name: "TippyRewards", package: "TippyRewards"),
                 .product(name: "TippyWander", package: "TippyWander"),
                 .product(name: "TippyBackup", package: "TippyBackup"),
+                .product(name: "TippySmokeReports", package: "TippySmokeReports"),
             ],
             // The sprites the app shows, copied from Assets/Sprites by
             // scripts/sync-sprites.py. SwiftPM bundles them as Tippy_Tippy.bundle,

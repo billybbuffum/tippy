@@ -88,12 +88,14 @@ final class CampScenarios: SmokeScenario {
     }
 
     /// Two grown willows a little too far apart lean towards each other, the
-    /// only hint (spec 10); dragged closer, they arch.
+    /// only hint (spec 10), reaching further and back; dragged closer, they arch.
     func testWillowsReach() {
-        launch(seed: .willowsApart)
+        launch(seed: .willowsApart, arguments: ["-ui-smoke-pulse-willows"])
         let right = element("camp-item-willow-2")
         screen("reaching", right)
         XCTAssertTrue("\(right.value ?? "")".contains("leaning towards the willow on the left"), "\(String(describing: right.value))")
+        // A few slow reaches for the recording.
+        Thread.sleep(forTimeInterval: 4)
         XCTAssertFalse(element("camp-arch-willow-arch-willow-2").exists)
         element("decorate-button").tap()
         screen("decorating", element("camp-ground"))

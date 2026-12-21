@@ -26,6 +26,7 @@ final class RewardsScenarios: SmokeScenario {
         element("save-drink-button").tap()
         screen("moment", element("drink-moment-answer-field"))
         enter("Sitting outside with Sam while the sun goes down", into: element("drink-moment-answer-field"))
+        reveal(element("drink-moment-save-button"))
         element("drink-moment-save-button").tap()
         screen("toast", element("coins-earned-toast"))
         // 5 for the check-in, 3 for the moment and 2 for a sentence.

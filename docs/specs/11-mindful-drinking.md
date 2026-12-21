@@ -37,10 +37,12 @@ This is now a repo rule (CLAUDE.md): **never shame drinking; only encourage mind
 - She can tap ideas, which add to her answer and come out again on a second tap (`drink-moment-idea-<n>`: The
   taste, The company, Winding down, Celebrating, The moment), or write her own words
   (`drink-moment-answer-field`). Then:
-  - **Save** (`drink-moment-save-button`): `Journal.noteEnjoyment(of:answer:at:today:)`;
-  - **Ask me in the morning** (`drink-moment-later-button`, only for a drink logged today):
-    `askInTheMorning(about:today:)`;
-  - **Not now** (`drink-moment-skip-button`): nothing is kept, and nothing is asked again.
+  - **Save** (`drink-moment-save-button`), the big button under her answer:
+    `Journal.noteEnjoyment(of:answer:at:today:)`;
+  - **Ask later** (`drink-moment-later-button`, top right, only for a drink logged today):
+    `askInTheMorning(about:today:)`. It sits up there, away from Save, so a thumb that has just picked an idea
+    doesn't put the question off by mistake;
+  - **Not now** (`drink-moment-skip-button`, top left): nothing is kept, and nothing is asked again.
 - "No right or wrong answers, just noticing. It stays on this phone."
 - This replaces the day's reflection after logging a drink. Drink-free days still get the day's reflection.
 - A `DrinkNote` (per drink, in `Journal.drinkNotes`, saved under `drinkNotes`) holds either her answer (with the
@@ -54,7 +56,7 @@ This is now a repo rule (CLAUDE.md): **never shame drinking; only encourage mind
   backlog, no nagging.
 - On Home, a card (`morning-question-card`) says "You saved a little question for this morning." with:
   - **Answer** (`morning-question-answer-button`): opens the moment, asking "Morning! What did you enjoy about your
-    wine last night?", with **Let it go** (`drink-moment-let-go-button`) in place of "ask me later";
+    wine last night?", with **Let it go** (`drink-moment-let-go-button`) in place of "Ask later";
   - **Let it go** (`morning-question-let-go-button`).
 - An answer given in the morning counts as that morning's mindful moment.
 

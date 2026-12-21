@@ -25,6 +25,10 @@ enum UISmokeMode {
     /// the end, and looping sprite animations remain disabled.
     static let replaysWander = isActive && ProcessInfo.processInfo.arguments.contains("-ui-smoke-replay-wander")
 
+    /// Lets a reaching willow pulse (spec 10) so a scenario can record it;
+    /// every other looping animation stays off.
+    static let pulsesWillows = isActive && ProcessInfo.processInfo.arguments.contains("-ui-smoke-pulse-willows")
+
     /// The named starting states a scenario can ask for. The names match
     /// `SmokeScenario.Seed` in UISmoke/Tests/SmokeSupport.swift.
     enum Seed: String, CaseIterable {

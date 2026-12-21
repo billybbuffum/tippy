@@ -293,7 +293,7 @@ private struct PlacedDecoration: View {
                     .frame(width: size * 0.8, height: size * 0.8)
             }
             if let growth {
-                GrowingPlant(item: item, stage: growth.stage, animates: animates && !decorating, lean: lean)
+                GrowingPlant(item: item, stage: growth.stage, animates: (animates || UISmokeMode.pulsesWillows) && !decorating, lean: lean)
                     .frame(width: size, height: size)
             } else {
                 DecorationSprite(item: item, animates: animates && !decorating)

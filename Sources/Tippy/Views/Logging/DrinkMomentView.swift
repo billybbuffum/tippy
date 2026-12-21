@@ -3,8 +3,9 @@ import TippyModeration
 import TippyWander
 
 /// A mindful moment with a drink (spec 11). The pet, glad she's here, asks
-/// what she's enjoying about it: a tap on an idea or a few words, then Save;
-/// or "Ask me in the morning"; or "Not now". Nothing here weighs the drink.
+/// what she's enjoying about it: a tap on an idea or a few words, then Save
+/// (the big button under them); or "Ask later" (top right, asked in the
+/// morning); or "Not now". Nothing here weighs the drink.
 struct DrinkMomentView: View {
     enum Moment {
         /// Straight after logging it.
@@ -31,12 +32,26 @@ struct DrinkMomentView: View {
                 .buttonStyle(.pixel(.paper, size: 10, fill: false))
                 .accessibilityIdentifier("drink-moment-skip-button")
         } trailing: {
-            Button("Save") {
-                if model.noteEnjoyment(of: entry, answer: answer) { done() }
+            // Up here, out of the way of Save, so a thumb that has just
+            // picked an idea lands on Save, not on putting it off.
+            switch moment {
+            case .justLogged where entry.day == model.today:
+                Button("Ask later") {
+                    model.askInTheMorning(about: entry)
+                    done()
+                }
+                .buttonStyle(.pixel(.paper, size: 10, fill: false))
+                .accessibilityIdentifier("drink-moment-later-button")
+            case .morning:
+                Button("Let it go") {
+                    model.letGo(ofQuestionAbout: entry)
+                    done()
+                }
+                .buttonStyle(.pixel(.paper, size: 10, fill: false))
+                .accessibilityIdentifier("drink-moment-let-go-button")
+            case .justLogged:
+                EmptyView()
             }
-            .buttonStyle(.pixel(.teal, size: 10, fill: false))
-            .disabled(answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .accessibilityIdentifier("drink-moment-save-button")
         } content: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 5 * u) {
@@ -69,24 +84,12 @@ struct DrinkMomentView: View {
                         .lineLimit(2...5)
                         .accessibilityIdentifier("drink-moment-answer-field")
                         .pixelField()
-                    switch moment {
-                    case .justLogged where entry.day == model.today:
-                        Button("Ask me in the morning") {
-                            model.askInTheMorning(about: entry)
-                            done()
-                        }
-                        .buttonStyle(.pixel(.wood, size: 10))
-                        .accessibilityIdentifier("drink-moment-later-button")
-                    case .morning:
-                        Button("Let it go") {
-                            model.letGo(ofQuestionAbout: entry)
-                            done()
-                        }
-                        .buttonStyle(.pixel(.wood, size: 10))
-                        .accessibilityIdentifier("drink-moment-let-go-button")
-                    case .justLogged:
-                        EmptyView()
+                    Button("Save") {
+                        if model.noteEnjoyment(of: entry, answer: answer) { done() }
                     }
+                    .buttonStyle(.pixel(.teal, size: 10))
+                    .disabled(answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("drink-moment-save-button")
                     Text("No right or wrong answers, just noticing. It stays on this phone.")
                         .pixelFont(.body, 9)
                         .foregroundStyle(PixelPalette.plum.opacity(0.75))
@@ -95,6 +98,7 @@ struct DrinkMomentView: View {
                 .padding(.horizontal, 6 * u)
                 .padding(.bottom, 8 * u)
             }
+            .scrollDismissesKeyboard(.interactively)
         }
     }
 
